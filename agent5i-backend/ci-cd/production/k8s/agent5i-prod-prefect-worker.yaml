@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent5i-prod-prefect-worker
+spec:
+  replicas: 8
+  selector:
+    matchLabels:
+      app: agent5i-prod-prefect-worker
+  template:
+    metadata:
+      labels:
+        app: agent5i-prod-prefect-worker
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: agent5i-prod-prefect-worker
+      containers:
+        - name: agent5i-prod-prefect-worker
+          image: acragent5idemo001.azurecr.io/agent5i-prod-prefect-worker
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 4200
+            - containerPort: 80
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "3Gi"
+              cpu: "1000m"

@@ -1,0 +1,141 @@
+{
+    "email_mcp": {
+        "command": "python",
+        "args": ["hub/core/mcp_tools/email_server.py"],
+        "transport": "stdio",
+        "tools": ["send_email"]
+    },
+    "database_mcp": {
+        "command": "python",
+        "args": ["hub/core/mcp_tools/database_server.py"],
+        "transport": "stdio",
+        "tools": [
+            "execute_query",
+            "list_tables",
+            "get_table_schema",
+            "insert_data",
+            "update_data",
+            "delete_data"
+        ]
+    },
+    "file_ops_mcp": {
+        "command": "python",
+        "args": ["hub/core/mcp_tools/file_ops_server.py"],
+        "transport": "stdio",
+        "system_prompt_hint": "Always include user_id: {user_id} when calling tools related to file_ops_mcp.",
+        "tools": [
+            "read_csv",
+            "write_csv",
+            "read_excel",
+            "write_excel",
+            "read_json",
+            "write_json",
+            "read_pdf_text",
+            "read_pdf_with_links",
+            "get_file_info"
+        ]
+    },
+    "web_scraping_mcp": {
+        "command": "python",
+        "args": ["hub/core/mcp_tools/web_scraping_server.py"],
+        "transport": "stdio",
+        "tools": [
+            "crawl_url",
+            "crawl_urls",
+            "extract_text",
+            "extract_links_tool",
+            "extract_images_tool",
+            "fetch_page_content"
+        ]
+    },
+    "data_transformation_mcp": {
+        "command": "python",
+        "args": ["hub/core/mcp_tools/data_transformation_server.py"],
+        "transport": "stdio",
+        "tools": [
+            "filter_data",
+            "sort_data",
+            "merge_datasets",
+            "group_by",
+            "select_columns",
+            "rename_columns",
+            "convert_format"
+        ]
+    },
+    "search_mcp": {
+        "command": "python",
+        "args": ["hub/core/mcp_tools/search_server.py"],
+        "transport": "stdio",
+        "tools": [
+            "google_search",
+            "search_with_sources",
+            "search_news",
+            "search_images"
+        ]
+    },
+    "azure_resources_mcp": {
+        "command": "python",
+        "args": ["hub/core/mcp_tools/azure_resources_server.py"],
+        "transport": "stdio",
+        "tools": [
+            "list_resource_groups",
+            "list_resources",
+            "list_vms",
+            "list_resources_with_cost"
+        ]
+    },
+    "apify_mcp": {
+        "command": "python",
+        "args": ["hub/core/mcp_tools/apify_mcp_server.py"],
+        "transport": "stdio",
+        "tools": [
+            "get_run_status",
+            "get_run_results",
+            "scrape_linkedin_profiles",
+            "search_linkedin_profiles",
+            "find_linkedin_profiles_by_name",
+            "scrape_linkedin_company",
+            "scrape_linkedin_company_employees",
+            "scrape_linkedin_profile_posts",
+            "search_linkedin_posts",
+            "scrape_linkedin_jobs",
+            "scrape_instagram_profile",
+            "scrape_instagram_posts",
+            "scrape_instagram_hashtag",
+            "scrape_instagram_comments",
+            "scrape_instagram_general",
+            "scrape_youtube_search",
+            "scrape_youtube_channel",
+            "scrape_youtube_videos",
+            "scrape_youtube_playlist",
+            "scrape_youtube_comments"
+        ]
+    },
+    "document_generation_mcp": {
+        "command": "python",
+        "args": ["hub/core/mcp_tools/document_generation_server.py"],
+        "transport": "stdio",
+        "system_prompt_hint": "Always include user_id: {user_id} when calling tools related to document_generation_mcp.",
+        "tools": [
+            "list_supported_document_formats",
+            "generate_text_document",
+            "generate_markdown_document",
+            "generate_html_document",
+            "generate_json_document",
+            "generate_csv_document",
+            "generate_docx_document",
+            "generate_pdf_document"
+        ]
+    },
+    "outlook_mcp": {
+        "command": "python",
+        "args": ["hub/core/mcp_tools/outlook_mcp_server.py"],
+        "transport": "stdio",
+        "system_prompt_hint": "Always include user_id: {user_id} when calling tools related to outlook_mcp.",
+        "tools": [
+            "read_outlook_emails",
+            "create_outlook_draft",
+            "update_outlook_draft"
+        ]
+    }
+}

@@ -1,0 +1,55 @@
+trigger: none
+
+pr:
+  branches:
+    exclude:
+      - "*" # Exclude PRs from triggering the pipeline
+
+variables:
+  ServiceConnection: 'AgiosAppService'
+  tag: '$(Build.BuildNumber)'
+  vmImageName: 'ubuntu-latest'
+  acrName: 'agiosv1acr'
+
+stages:
+  - stage: BuildPushDeploy
+    displayName: Build, Push, and Deploy Stage
+    jobs:        
+      - job: BuildPushDeploy
+        displayName: Build, Push, and Deploy to Azure App Service
+        pool:
+          vmImage: $(vmImageName)
+
+        steps:    
+          - checkout: self
+          - task: DownloadSecureFile@1
+            inputs:
+              secureFile: agios-backend.txt  # Replace with the name of your secure file
+              destination: '$(Agent.TempDirectory)/'  # Specify the destination folder where you want to place the file   
+          - script: |
+              echo "Renaming the secure file..."
+              mv $(Agent.TempDirectory)/agios-backend.txt $(Build.SourcesDirectory)/.env
+              cat $(Build.SourcesDirectory)/.env
+            displayName: 'Rename agios-backend.txt to .env'
+
+          - task: AzureCLI@2
+            inputs:
+              azureSubscription: 'AgiosAppService'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                #az acr build -t "agiosv1acr.azurecr.io/agios-backend:$(tag)" --registry $(acrName) --file Dockerfile $(Build.SourcesDirectory)/ci-cd/agios/backend-cicd
+                az acr build -t "agiosv1acr.azurecr.io/agios-backend:$(tag)" --registry $(acrName) --file Dockerfile/agios/Dockerfile-Backend $(Build.SourcesDirectory)
+
+          - task: AzureCLI@2
+            inputs:
+              azureSubscription: 'AgiosAppService'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                # Deploy the Docker image from ACR to Azure App Service
+                az acr login --name $(acrName)
+                az webapp config container set --name agiosbackend --resource-group agios_V1_RG --docker-custom-image-name agiosv1acr.azurecr.io/agios-backend:$(tag) --docker-registry-server-url https://index.docker.io/v1
+                
+                # Restart the Azure App Service
+                az webapp restart --name agiosbackend --resource-group agios_V1_RG

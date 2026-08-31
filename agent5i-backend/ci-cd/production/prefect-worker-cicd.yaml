@@ -1,0 +1,520 @@
+trigger:
+  branches:
+    include:
+      - production
+
+pr:
+  branches:
+    exclude:
+      - '*'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  - group: agent5i-prod-sp
+
+stages:
+
+  - stage: WorkersDeployment
+    displayName: 'Build and Deploy Worker Image to ACR + AKS'
+
+    jobs:
+
+      - job: WorkersDeployment
+        displayName: 'Worker Deployment Job'
+
+        steps:
+
+          # ============================================================
+          # Checkout Repository
+          # ============================================================
+
+          - checkout: self
+            lfs: true
+
+          # ============================================================
+          # Git LFS
+          # ============================================================
+
+          - script: |
+              set -e
+
+              echo "========================================="
+              echo "Initializing Git LFS..."
+              echo "========================================="
+
+              git lfs fetch
+              git lfs pull
+
+              echo "Git LFS files pulled successfully."
+
+            displayName: 'Initialize and Pull Git LFS Files'
+
+          # ============================================================
+          # Download Production Environment File
+          # ============================================================
+
+          - task: DownloadSecureFile@1
+            name: downloadEnvWorker
+            displayName: 'Download Production Environment File'
+            inputs:
+              secureFile: 'agent5i-prod-backend-env.txt'
+
+          # ============================================================
+          # Prepare Environment File
+          # ============================================================
+
+          - script: |
+              set -e
+
+              echo "========================================="
+              echo "Preparing production environment file..."
+              echo "========================================="
+
+              cp "$(Agent.TempDirectory)/agent5i-prod-backend-env.txt" \
+                 "$(Build.SourcesDirectory)/.env"
+
+              echo "Production environment file prepared."
+
+            displayName: 'Prepare Environment File'
+
+          # ============================================================
+          # Copy Application to Remote Build Server
+          # ============================================================
+
+          - task: CopyFilesOverSSH@0
+            displayName: 'Copy Application to Build Server'
+            inputs:
+              sshEndpoint: 'agent5iv1prodprefecthostvm'
+              sourceFolder: '$(Build.SourcesDirectory)'
+              contents: |
+                **
+                !.git/**
+              targetFolder: '/home/ubuntu/azure-pipelines/agent5i-prod-prefect-worker'
+              cleanTargetFolder: true
+              overwrite: true
+
+          # ============================================================
+          # Build, Push and Deploy
+          # ============================================================
+
+          - task: SSH@0
+            displayName: 'Build, Push and Deploy on Remote Server'
+            inputs:
+              sshEndpoint: 'agent5iv1prodprefecthostvm'
+              runOptions: 'inline'
+
+              inline: |
+
+                set -e
+
+                # ======================================================
+                # Application Directory
+                # ======================================================
+
+                cd /home/ubuntu/azure-pipelines/agent5i-prod-prefect-worker
+
+                echo "========================================="
+                echo "Application Directory"
+                echo "========================================="
+
+                pwd
+
+                # ======================================================
+                # Azure Credentials
+                # ======================================================
+
+                export AZURE_CLIENT_ID="$(AZURE_CLIENT_ID)"
+                export AZURE_CLIENT_SECRET="$(AZURE_CLIENT_SECRET)"
+                export AZURE_TENANT_ID="$(AZURE_TENANT_ID)"
+                export AZURE_SUBSCRIPTION_ID="$(AZURE_SUBSCRIPTION_ID)"
+
+                echo "========================================="
+                echo "Azure Environment"
+                echo "========================================="
+
+                echo "Client ID: $AZURE_CLIENT_ID"
+                echo "Tenant ID: $AZURE_TENANT_ID"
+                echo "Subscription ID: $AZURE_SUBSCRIPTION_ID"
+
+                # ======================================================
+                # Validate Azure Credentials
+                # ======================================================
+
+                if [ -z "$AZURE_CLIENT_ID" ]; then
+                  echo "ERROR: AZURE_CLIENT_ID is empty"
+                  exit 1
+                fi
+
+                if [ -z "$AZURE_CLIENT_SECRET" ]; then
+                  echo "ERROR: AZURE_CLIENT_SECRET is empty"
+                  exit 1
+                fi
+
+                if [ -z "$AZURE_TENANT_ID" ]; then
+                  echo "ERROR: AZURE_TENANT_ID is empty"
+                  exit 1
+                fi
+
+                if [ -z "$AZURE_SUBSCRIPTION_ID" ]; then
+                  echo "ERROR: AZURE_SUBSCRIPTION_ID is empty"
+                  exit 1
+                fi
+
+                echo "Azure credential validation successful."
+
+                # ======================================================
+                # Azure Login
+                # ======================================================
+
+                echo "========================================="
+                echo "Logging in to Azure..."
+                echo "========================================="
+
+                az cloud set --name AzureCloud
+
+                az login \
+                  --service-principal \
+                  --username "$AZURE_CLIENT_ID" \
+                  --password "$AZURE_CLIENT_SECRET" \
+                  --tenant "$AZURE_TENANT_ID" \
+                  --output none
+
+                az account set \
+                  --subscription "$AZURE_SUBSCRIPTION_ID"
+
+                echo "Azure login successful."
+
+                az account show \
+                  --query "{subscriptionId:id,subscriptionName:name,tenantId:tenantId}" \
+                  -o table
+
+                # ======================================================
+                # ACR Configuration
+                # ======================================================
+
+                ACR_NAME="acragent5idemo001"
+                IMAGE_NAME="agent5i-prod-prefect-worker"
+                IMAGE_TAG="latest"
+
+                FULL_IMAGE_NAME="${ACR_NAME}.azurecr.io/${IMAGE_NAME}:${IMAGE_TAG}"
+
+                echo "========================================="
+                echo "ACR Configuration"
+                echo "========================================="
+
+                echo "ACR Name   : $ACR_NAME"
+                echo "Image Name : $IMAGE_NAME"
+                echo "Image Tag  : $IMAGE_TAG"
+                echo "Full Image : $FULL_IMAGE_NAME"
+
+                # ======================================================
+                # ACR Login
+                # ======================================================
+
+                echo "========================================="
+                echo "Logging in to ACR..."
+                echo "========================================="
+
+                az acr login \
+                  --name "$ACR_NAME"
+
+                echo "ACR login successful."
+
+                # ======================================================
+                # Docker Build
+                # ======================================================
+
+                echo "========================================="
+                echo "Starting Docker build..."
+                echo "========================================="
+
+                rm -f /tmp/docker-build.log
+
+                set +e
+
+                docker build \
+                  --progress=plain \
+                  -t "$FULL_IMAGE_NAME" \
+                  -f Dockerfile/production/Dockerfile-Prefect-Worker \
+                  . > /tmp/docker-build.log 2>&1
+
+                DOCKER_BUILD_EXIT_CODE=$?
+
+                # Remove Azure DevOps error prefixes
+                sed -E 's/##\[error\]//g' \
+                  /tmp/docker-build.log
+
+                set -e
+
+                # ======================================================
+                # Check Docker Build
+                # ======================================================
+
+                if [ "$DOCKER_BUILD_EXIT_CODE" -ne 0 ]; then
+
+                  echo "========================================="
+                  echo "Docker build FAILED"
+                  echo "Exit code: $DOCKER_BUILD_EXIT_CODE"
+                  echo "========================================="
+
+                  echo ""
+                  echo "Last 100 lines of Docker build output:"
+                  echo "-----------------------------------------"
+
+                  tail -100 /tmp/docker-build.log \
+                    | sed -E 's/##\[error\]//g'
+
+                  echo "-----------------------------------------"
+
+                  exit "$DOCKER_BUILD_EXIT_CODE"
+
+                fi
+
+                echo "========================================="
+                echo "Docker build successful."
+                echo "========================================="
+
+                docker images "$FULL_IMAGE_NAME"
+
+                # ======================================================
+                # Docker Push
+                # ======================================================
+
+                echo "========================================="
+                echo "Pushing Docker image to ACR..."
+                echo "========================================="
+
+                docker push "$FULL_IMAGE_NAME"
+
+                echo "========================================="
+                echo "Docker image pushed successfully."
+                echo "========================================="
+
+                # ======================================================
+                # Install kubelogin
+                # ======================================================
+
+                echo "========================================="
+                echo "Checking kubelogin..."
+                echo "========================================="
+
+                if ! command -v kubelogin >/dev/null 2>&1; then
+
+                  echo "kubelogin not found. Installing..."
+
+                  mkdir -p "$HOME/bin"
+
+                  # Silent curl:
+                  # -f = fail on HTTP errors
+                  # -L = follow redirects
+                  # --silent = hide progress
+                  # --show-error = show real errors
+
+                  curl -fL \
+                    --silent \
+                    --show-error \
+                    "https://github.com/Azure/kubelogin/releases/download/v0.2.10/kubelogin-linux-amd64.zip" \
+                    -o /tmp/kubelogin.zip
+
+                  echo "kubelogin download completed."
+
+                  # ----------------------------------------------------
+                  # Check unzip
+                  # ----------------------------------------------------
+
+                  if ! command -v unzip >/dev/null 2>&1; then
+
+                    echo "ERROR: unzip is not installed."
+                    echo ""
+                    echo "Install it once on the server using:"
+                    echo "sudo apt-get update && sudo apt-get install -y unzip"
+                    echo ""
+
+                    exit 1
+
+                  fi
+
+                  # ----------------------------------------------------
+                  # Extract kubelogin
+                  # ----------------------------------------------------
+
+                  rm -rf /tmp/kubelogin
+
+                  mkdir -p /tmp/kubelogin
+
+                  unzip -o \
+                    /tmp/kubelogin.zip \
+                    -d /tmp/kubelogin \
+                    >/dev/null
+
+                  # ----------------------------------------------------
+                  # Locate kubelogin binary
+                  # ----------------------------------------------------
+
+                  KUBELOGIN_PATH=$(find /tmp/kubelogin \
+                    -type f \
+                    -name kubelogin \
+                    | head -1)
+
+                  if [ -z "$KUBELOGIN_PATH" ]; then
+
+                    echo "ERROR: kubelogin binary not found."
+
+                    exit 1
+
+                  fi
+
+                  # ----------------------------------------------------
+                  # Install kubelogin
+                  # ----------------------------------------------------
+
+                  cp "$KUBELOGIN_PATH" \
+                     "$HOME/bin/kubelogin"
+
+                  chmod +x \
+                    "$HOME/bin/kubelogin"
+
+                  export PATH="$HOME/bin:$PATH"
+
+                  echo "kubelogin installed successfully."
+
+                else
+
+                  echo "kubelogin already installed."
+
+                fi
+
+                export PATH="$HOME/bin:$PATH"
+
+                echo "========================================="
+                echo "kubelogin version"
+                echo "========================================="
+
+                kubelogin --version
+
+                # ======================================================
+                # Get AKS Credentials
+                # ======================================================
+
+                echo "========================================="
+                echo "Getting AKS credentials..."
+                echo "========================================="
+
+                az aks get-credentials \
+                  --resource-group rg-agent5i-demo-001 \
+                  --name aks-agent5i-demo-001 \
+                  --overwrite-existing \
+                  >/dev/null 2>&1
+
+                echo "AKS credentials retrieved successfully."
+
+                # ======================================================
+                # Convert Kubeconfig
+                # ======================================================
+
+                echo "========================================="
+                echo "Converting kubeconfig..."
+                echo "========================================="
+
+                kubelogin convert-kubeconfig \
+                  -l azurecli \
+                  >/dev/null 2>&1
+
+                echo "Kubeconfig converted successfully."
+
+                # ======================================================
+                # Verify Kubernetes Connection
+                # ======================================================
+
+                echo "========================================="
+                echo "Testing Kubernetes connection..."
+                echo "========================================="
+
+                kubectl cluster-info
+
+                echo "Kubernetes connection successful."
+
+                # ======================================================
+                # Delete Existing Deployment
+                # ======================================================
+
+                echo "========================================="
+                echo "Deleting existing deployment..."
+                echo "========================================="
+
+                kubectl delete deployment \
+                  agent5i-prod-prefect-worker \
+                  --ignore-not-found=true
+
+                echo "Existing deployment deleted."
+
+                # ======================================================
+                # Deploy New Version
+                # ======================================================
+
+                echo "========================================="
+                echo "Deploying new version..."
+                echo "========================================="
+
+                kubectl apply \
+                  -f ci-cd/production/k8s/agent5i-prod-prefect-worker.yaml
+
+                echo "New deployment applied successfully."
+
+                # ======================================================
+                # Deployment Status
+                # ======================================================
+
+                echo "========================================="
+                echo "Deployment Status"
+                echo "========================================="
+
+                kubectl get deployment \
+                  agent5i-prod-prefect-worker
+
+                # ======================================================
+                # Wait for Rollout
+                # ======================================================
+
+                echo "========================================="
+                echo "Waiting for deployment rollout..."
+                echo "========================================="
+
+                kubectl rollout status \
+                  deployment/agent5i-prod-prefect-worker \
+                  --timeout=10m
+
+                echo "========================================="
+                echo "Deployment rollout successful."
+                echo "========================================="
+
+                # ======================================================
+                # Final Verification
+                # ======================================================
+
+                echo "========================================="
+                echo "Final Deployment Status"
+                echo "========================================="
+
+                kubectl get deployment \
+                  agent5i-prod-prefect-worker
+
+                echo "========================================="
+                echo "Final Pod Status"
+                echo "========================================="
+
+                kubectl get pods \
+                  -l app=agent5i-prod-prefect-worker \
+                  -o wide
+
+                echo "========================================="
+                echo "Deployment completed successfully."
+                echo "========================================="
+
+            env:
+              AZURE_CLIENT_ID: $(AZURE_CLIENT_ID)
+              AZURE_CLIENT_SECRET: $(AZURE_CLIENT_SECRET)
+              AZURE_TENANT_ID: $(AZURE_TENANT_ID)
+              AZURE_SUBSCRIPTION_ID: $(AZURE_SUBSCRIPTION_ID)

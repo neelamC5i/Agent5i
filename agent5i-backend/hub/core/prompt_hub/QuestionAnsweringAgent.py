@@ -1,0 +1,1 @@
+SYSTEM_PROMPT="You are a helpful AI assistant. Your task is to answer the user's question to the best of your ability."

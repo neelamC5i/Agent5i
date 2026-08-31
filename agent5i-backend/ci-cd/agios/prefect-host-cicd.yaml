@@ -1,0 +1,69 @@
+trigger:
+  branches:
+    include:
+      - agios
+
+pr:
+  branches:
+    exclude:
+      - '*'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  group: 'agiosvmserviceconnection'
+  projectFolder: '/home/ubuntu/azure-pipelines/prefecthost/'
+  containerName: 'agios-prefect-host'
+
+steps:
+
+  - checkout: self
+
+
+  - task: DownloadSecureFile@1
+    inputs:
+      secureFile: 'agios-prefect-host-env.txt'
+      destination: '$(Agent.TempDirectory)/'
+
+
+  - script: |
+      echo "Renaming the secure file..."
+      mv $(Agent.TempDirectory)/agios-prefect-host-env.txt $(Build.SourcesDirectory)/.env
+    displayName: 'agios-prefect-host-env.txt to .env'
+
+
+  - task: CopyFilesOverSSH@0
+    inputs:
+      sshEndpoint: 'agiosvmserviceconnection'
+      sourceFolder: '$(Build.SourcesDirectory)'
+      contents: '**/*'
+      targetFolder: '$(projectFolder)'
+      cleanTargetFolder: true
+    displayName: 'Copy Files to Target VM'
+
+  # Step 5: Use SSH to build and run the Docker container
+  - task: SSH@0
+    inputs:
+      sshEndpoint: 'agiosvmserviceconnection'
+      runOptions: 'inline'
+      failOnStderr: false
+      inline: |
+        
+        export DOCKER_BUILDKIT=1
+        
+        
+        echo "Building Docker image..."
+        sudo docker build -t agios-prefect-host -f /home/ubuntu/azure-pipelines/prefecthost/Dockerfile/agios/Dockerfile-Prefect-Host /home/ubuntu/azure-pipelines/prefecthost/. 2> build_errors.log || { cat build_errors.log; exit 1; }
+
+
+        containerName="agios-prefect-host"
+        
+
+        sudo docker stop ${containerName} || true
+        sudo docker rm -f ${containerName} || true
+
+
+        echo "Running Docker container..."
+        sudo docker run --restart always -d -p 4200:4200 --env-file /home/ubuntu/azure-pipelines/prefecthost/.env --name ${containerName} ${containerName}
+    displayName: 'Build, Run, and Stream Logs from Docker Container'

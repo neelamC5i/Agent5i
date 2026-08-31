@@ -1,0 +1,36 @@
+# Use official Python image
+FROM python:3.11-slim
+
+# Set working directory
+WORKDIR /app
+
+# Prevent Python from writing pyc files & enable logs
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# Install system dependencies (optional but recommended)
+RUN apt-get update && apt-get install -y \
+    curl \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements first (better Docker cache)
+COPY requirements.txt .
+
+# Install Python dependencies
+RUN pip install --upgrade pip && \
+    pip install -r requirements.txt
+
+# Copy application code
+COPY . .
+
+# Install dotenv support if not already present
+# (Skip this if python-dotenv is already in requirements.txt)
+RUN pip install python-dotenv
+
+# Expose Prefect server port
+EXPOSE 4200
+
+# Load .env and start Prefect server
+#CMD ["sh", "-c", "export $(cat .env | xargs) && prefect server start --host 0.0.0.0"]
+CMD ["prefect", "server", "start", "--host", "0.0.0.0"]

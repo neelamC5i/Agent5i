@@ -1,0 +1,58 @@
+trigger: none
+
+schedules:
+  - cron: "30 20 * * *"
+    displayName: "Nightly Run at 1 AM IST"
+    branches:
+      include:
+        - development
+    always: true
+
+pr:
+  branches:
+    exclude:
+      - '*'
+
+variables:
+- group: agent5iv1devvm
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+- stage: BackupAndUpload
+  displayName: "PostgreSQL Backup & Upload to Azure Storage"
+  jobs:
+  - job: BackupDatabase
+    displayName: "Backup and Upload"
+    steps:
+    - script: |
+        TIMESTAMP=$(date +'%Y-%m-%d-%H%M%S')
+        BACKUP_PATH="$(Build.ArtifactStagingDirectory)"
+        
+        echo "Logging into Azure with Service Principal..."
+        az login --service-principal -u fc79caad-9e76-4521-ac59-d4eea9944236 -p $(AZURE_CLIENT_SECRET) --tenant b5af2451-e21b-4aa2-b4b5-dc5907908dd8
+        
+        for DB in postgres prefect; do
+          BACKUP_FILE="${DB}-${TIMESTAMP}.sql"
+          BACKUP_FULL_PATH="${BACKUP_PATH}/${BACKUP_FILE}"
+          
+          echo "Backing up database: $DB"
+          docker run --rm \
+            -e PGPASSWORD=$(PG_PASSWORD) \
+            -v "${BACKUP_PATH}:/backup" \
+            postgres:15 \
+            pg_dump -h agent5iv1psql.postgres.database.azure.com -p 5432 -U postgres -F p -b -v -f /backup/${BACKUP_FILE} $DB
+          
+          echo "Uploading ${BACKUP_FILE} to Azure Storage..."
+          az storage blob upload --account-name agent5iv1devblob \
+                                --container-name databasebackup \
+                                --name ${BACKUP_FILE} \
+                                --file ${BACKUP_FULL_PATH} \
+                                --auth-mode key
+          
+          echo "Backup and upload for ${DB} completed."
+        done
+        
+        echo "All backups completed."
+      displayName: "Take Backup & Upload"

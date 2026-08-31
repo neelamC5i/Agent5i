@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent5i — Technical Documentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --p9:#120530;--p8:#1C0842;--p7:#2D1070;--p6:#4A1E9E;--p5:#6B2FAD;
+  --p4:#8B50D4;--p3:#B48AE8;--p2:#D5BEFF;--p1:#EDE0FA;--p0:#F8F4FD;
+  --g9:#111827;--g7:#374151;--g5:#6B7280;--g3:#D1D5DB;--g1:#F3F4F6;
+  --white:#fff;--green:#065F46;--gbg:#D1FAE5;--amber:#92400E;--abg:#FEF3C7;
+  --red:#991B1B;--rbg:#FEE2E2;
+  --sw:268px;--th:56px;--cmax:880px;--r:8px;
+  --sh:0 1px 4px rgba(18,5,48,.10);
+  --tr:.18s ease;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;font-size:15px;color:var(--g9);background:var(--p0);line-height:1.65}
+
+/* ── TOPBAR ──────────────────────────────── */
+.tb{position:fixed;top:0;left:0;right:0;height:var(--th);background:var(--white);border-bottom:1px solid var(--g3);display:flex;align-items:center;gap:14px;padding:0 24px;z-index:200}
+.tb-logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;color:var(--p7);letter-spacing:-.3px;text-decoration:none}
+.tb-divider{width:1px;height:22px;background:var(--g3)}
+.tb-tag{font-size:11.5px;font-weight:600;color:var(--p5);background:var(--p1);padding:3px 11px;border-radius:99px}
+.tb-search{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--g3);border-radius:var(--r);padding:6px 12px;background:var(--g1);width:210px}
+.tb-search input{border:none;background:transparent;outline:none;font-family:inherit;font-size:13px;color:var(--g9);width:100%}
+.tb-ver{font-size:12px;color:var(--g5);white-space:nowrap}
+
+/* ── SIDEBAR ─────────────────────────────── */
+.sb{position:fixed;top:var(--th);left:0;bottom:0;width:var(--sw);background:var(--p8);overflow-y:auto;padding:12px 0 60px;z-index:100}
+.sb::-webkit-scrollbar{width:3px}
+.sb::-webkit-scrollbar-thumb{background:var(--p6);border-radius:2px}
+.ng-label{padding:14px 20px 4px;font-size:10px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:var(--p3)}
+.nl{display:flex;align-items:center;gap:8px;padding:7px 20px;font-size:13px;font-weight:400;color:rgba(255,255,255,.70);text-decoration:none;border-left:2px solid transparent;transition:all var(--tr);cursor:pointer;user-select:none}
+.nl:hover{color:var(--white);background:rgba(107,47,173,.20)}
+.nl.active{color:var(--white);border-left-color:var(--p3);background:rgba(107,47,173,.30);font-weight:500}
+.nl .ni{font-size:15px;opacity:.85;flex-shrink:0}
+.nsub .nl{font-size:12px;padding:5px 20px 5px 44px}
+.sb-sep{height:1px;background:rgba(255,255,255,.07);margin:8px 16px}
+
+/* ── MAIN ────────────────────────────────── */
+.main{margin-left:var(--sw);margin-top:var(--th);padding:40px 48px 100px;min-height:calc(100vh - var(--th))}
+.ci{max-width:var(--cmax)}
+
+/* ── HERO ────────────────────────────────── */
+.hero{background:linear-gradient(130deg,var(--p9) 0%,var(--p7) 55%,var(--p6) 100%);border-radius:12px;padding:42px 44px 38px;margin-bottom:52px;position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;top:-50px;right:-50px;width:240px;height:240px;border-radius:50%;background:rgba(180,138,232,.12);pointer-events:none}
+.hero-eye{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--p3);margin-bottom:12px}
+.hero-h{font-size:34px;font-weight:800;color:var(--white);letter-spacing:-.7px;margin-bottom:10px;line-height:1.2}
+.hero-sub{font-size:14.5px;color:rgba(255,255,255,.68);max-width:560px;line-height:1.75;margin-bottom:26px}
+.hero-pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{padding:5px 14px;border-radius:99px;font-size:12px;font-weight:500;border:1px solid rgba(255,255,255,.20);color:rgba(255,255,255,.82);background:rgba(255,255,255,.07)}
+
+/* ── SECTIONS ────────────────────────────── */
+.sec{margin-bottom:64px;scroll-margin-top:calc(var(--th) + 20px)}
+.sec-eye{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--p5);margin-bottom:8px}
+.sec-h{font-size:27px;font-weight:700;color:var(--g9);letter-spacing:-.4px;margin-bottom:10px;line-height:1.22}
+.sec-lead{font-size:14.5px;color:var(--g5);margin-bottom:26px;max-width:680px;line-height:1.72}
+.divider{border:none;border-top:1px solid var(--g3);margin:52px 0}
+.sub-h{font-size:17px;font-weight:600;color:var(--g9);margin:28px 0 12px;padding-top:8px;border-top:2px solid var(--p1)}
+.sub2-h{font-size:13.5px;font-weight:600;color:var(--g7);margin:18px 0 8px}
+p{font-size:13.5px;color:var(--g7);line-height:1.72;margin-bottom:12px}
+ul.dl{padding-left:20px;margin-bottom:14px}
+ul.dl li{font-size:13.5px;color:var(--g7);margin-bottom:5px;line-height:1.65}
+strong{color:var(--g9)}
+
+/* ── CARDS ───────────────────────────────── */
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:24px}
+.cg3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+.card{background:var(--white);border:1px solid var(--g3);border-radius:var(--r);padding:18px 22px;box-shadow:var(--sh)}
+.card-t{font-size:13.5px;font-weight:600;color:var(--g9);margin-bottom:5px}
+.card-b{font-size:12.5px;color:var(--g5);line-height:1.62}
+.card:hover{border-color:var(--p3)}
+
+/* AREA GRID */
+.ag{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:28px}
+.ac{background:var(--white);border:1px solid var(--g3);border-radius:var(--r);padding:15px 18px;box-shadow:var(--sh);transition:border-color var(--tr),box-shadow var(--tr)}
+.ac:hover{border-color:var(--p4);box-shadow:0 0 0 3px var(--p1)}
+.ac-icon{font-size:20px;margin-bottom:6px}
+.ac-name{font-size:12.5px;font-weight:600;color:var(--g9);margin-bottom:3px}
+.ac-desc{font-size:11.5px;color:var(--g5);line-height:1.5}
+
+/* ── CALLOUT ─────────────────────────────── */
+.callout{border-radius:var(--r);padding:13px 16px;margin:18px 0;font-size:13px;display:flex;gap:11px;align-items:flex-start;line-height:1.65}
+.ci-info{background:var(--p1);border-left:3px solid var(--p5);color:var(--p7)}
+.ci-warn{background:var(--abg);border-left:3px solid #F59E0B;color:var(--amber)}
+.callout-ico{font-size:16px;flex-shrink:0;margin-top:1px}
+
+/* ── TABLE ───────────────────────────────── */
+.tw{overflow-x:auto;margin:14px 0 22px;border-radius:var(--r);border:1px solid var(--g3);box-shadow:var(--sh)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--white)}
+thead{background:var(--p8);color:var(--white)}
+thead th{padding:10px 15px;text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.5px;white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--g1)}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--p0)}
+td{padding:9px 15px;vertical-align:top;color:var(--g7)}
+td:first-child{font-family:'Fira Code',monospace;font-size:12px;color:var(--p6);font-weight:500}
+td code{font-family:'Fira Code',monospace;font-size:11.5px;background:var(--p1);color:var(--p6);padding:1px 6px;border-radius:4px}
+
+/* ── CODE BLOCK ──────────────────────────── */
+.cb{background:var(--p9);border-radius:var(--r);padding:20px;margin:14px 0 22px;overflow-x:auto;position:relative}
+.cb pre{margin:0}
+.cb code{font-family:'Fira Code',monospace;font-size:12px;color:#D4BBFA;line-height:1.75;white-space:pre;display:block}
+.cb .k{color:#C084FC}
+.cb .s{color:#86EFAC}
+.cb .c{color:#4B5563;font-style:italic}
+.cb .p{color:#F9A8D4}
+.cb .url{color:#67E8F9}
+.lang{position:absolute;top:10px;right:58px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--p3);font-family:'Fira Code',monospace}
+.cpbtn{position:absolute;top:10px;right:14px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.12);border-radius:5px;padding:3px 10px;font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;transition:background var(--tr)}
+.cpbtn:hover{background:rgba(255,255,255,.18);color:var(--white)}
+
+/* ── BADGES ──────────────────────────────── */
+.badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap}
+.bp{background:var(--p1);color:var(--p6)}
+.bg{background:var(--gbg);color:var(--green)}
+.by{background:var(--abg);color:var(--amber)}
+.br{background:var(--rbg);color:var(--red)}
+.bgr{background:var(--g1);color:var(--g5)}
+
+/* ── INLINE CODE ─────────────────────────── */
+ic,code.ic{font-family:'Fira Code',monospace;font-size:12px;background:var(--p1);color:var(--p6);padding:1px 7px;border-radius:4px}
+
+/* ── ENDPOINT ROW ────────────────────────── */
+.ep{display:flex;align-items:center;gap:10px;background:var(--white);border:1px solid var(--g3);border-radius:var(--r);padding:11px 16px;margin-bottom:12px;box-shadow:var(--sh);flex-wrap:wrap;gap:8px}
+.method{font-family:'Fira Code',monospace;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:4px;flex-shrink:0}
+.mpost{background:var(--gbg);color:var(--green)}
+.mget{background:#DBEAFE;color:#1E40AF}
+.ep-url{font-family:'Fira Code',monospace;font-size:12.5px;color:var(--p6);font-weight:500}
+.ep-desc{margin-left:auto;font-size:11.5px;color:var(--g5)}
+
+/* ── STEP LIST ───────────────────────────── */
+ol.sl{list-style:none;counter-reset:s}
+ol.sl li{counter-increment:s;display:flex;gap:13px;margin-bottom:12px;font-size:13px;color:var(--g7)}
+ol.sl li::before{content:counter(s);flex-shrink:0;width:23px;height:23px;border-radius:50%;background:var(--p6);color:var(--white);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px}
+
+/* ── STATUS FLOW ─────────────────────────── */
+.flow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.flow-arrow{color:var(--g3);font-size:14px}
+
+/* ── FOOTER ──────────────────────────────── */
+.ft{margin-top:80px;padding-top:22px;border-top:1px solid var(--g3);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--g5)}
+.ft a{color:var(--p5);text-decoration:none}
+.ft-logo{font-weight:700;color:var(--p6)}
+
+/* ── LOGO SVG INLINE ─────────────────────── */
+.logo-hex{display:inline-flex;align-items:center}
+
+@media(max-width:900px){
+  .cg,.cg3,.ag{grid-template-columns:1fr 1fr}
+  .main{padding:32px 28px 80px}
+}
+@media(max-width:640px){
+  .sb{transform:translateX(-100%);transition:transform var(--tr)}
+  .sb.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .cg,.cg3,.ag{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="tb">
+  <a href="#intro" class="tb-logo">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+      <polygon points="13,1 25,8 25,18 13,25 1,18 1,8" fill="#2D1070" stroke="#8B50D4" stroke-width="1.5"/>
+      <polygon points="13,5 21,9.5 21,16.5 13,21 5,16.5 5,9.5" fill="#6B2FAD" opacity=".55"/>
+      <polygon points="13,9 17,11.5 17,14.5 13,17 9,14.5 9,11.5" fill="#D5BEFF"/>
+    </svg>
+    Agent5i
+  </a>
+  <div class="tb-divider"></div>
+  <span class="tb-tag">Dev Docs · v1.0</span>
+  <div class="tb-search">
+    <svg width="13" height="13" fill="none" stroke="#9B9BAA" stroke-width="2" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"/><path d="M11 11l3 3"/></svg>
+    <input type="text" placeholder="Search…" id="srch" oninput="doSearch(this.value)">
+  </div>
+  <span class="tb-ver">User Guide v1.0</span>
+</header>
+
+<!-- SIDEBAR -->
+<nav class="sb" id="sb">
+  <div class="ng-label">Overview</div>
+  <a class="nl active" onclick="go('intro')"><span class="ni">🏠</span> Introduction</a>
+  <a class="nl" onclick="go('start')"><span class="ni">🚀</span> Getting Started</a>
+  <div class="sb-sep"></div>
+  <div class="ng-label">Core Concepts</div>
+  <a class="nl" onclick="go('agents')"><span class="ni">🤖</span> Agents</a>
+  <div class="nsub">
+    <a class="nl" onclick="go('agents-lib')">Built-in Library</a>
+    <a class="nl" onclick="go('agents-run')">Run Modes &amp; Features</a>
+    <a class="nl" onclick="go('agents-custom')">Custom Agents</a>
+    <a class="nl" onclick="go('agents-types')">Agent Types</a>
+    <a class="nl" onclick="go('agents-skills')">Skills</a>
+  </div>
+  <a class="nl" onclick="go('tools')"><span class="ni">🔧</span> Tools</a>
+  <div class="nsub">
+    <a class="nl" onclick="go('tools-builtin')">Built-in Tools</a>
+    <a class="nl" onclick="go('tools-mcp')">MCP Tools</a>
+  </div>
+  <a class="nl" onclick="go('workflows')"><span class="ni">⚡</span> Workflows (Recipes)</a>
+  <div class="nsub">
+    <a class="nl" onclick="go('wf-build')">Building Workflows</a>
+    <a class="nl" onclick="go('wf-logic')">Loops, Branches &amp; Conditions</a>
+    <a class="nl" onclick="go('wf-schedule')">Scheduling &amp; History</a>
+  </div>
+  <div class="sb-sep"></div>
+  <div class="ng-label">Features</div>
+  <a class="nl" onclick="go('planner')"><span class="ni">🗺️</span> Planner</a>
+  <a class="nl" onclick="go('chat')"><span class="ni">💬</span> Platform Chat</a>
+  <a class="nl" onclick="go('kb')"><span class="ni">📚</span> Knowledge Base</a>
+  <a class="nl" onclick="go('files')"><span class="ni">🗂️</span> My Files (Vault)</a>
+  <a class="nl" onclick="go('workspace')"><span class="ni">📁</span> Workspace</a>
+  <div class="sb-sep"></div>
+  <div class="ng-label">API Reference</div>
+  <a class="nl" onclick="go('webhooks')"><span class="ni">🔗</span> Webhooks</a>
+  <div class="nsub">
+    <a class="nl" onclick="go('wh-base')">Base Route &amp; Auth</a>
+    <a class="nl" onclick="go('wh-agent')">Agent Webhook</a>
+    <a class="nl" onclick="go('wh-orch')">Orchestration Webhook</a>
+    <a class="nl" onclick="go('wh-wf')">Workflow Webhook</a>
+    <a class="nl" onclick="go('wh-errors')">Error Reference</a>
+  </div>
+  <div class="sb-sep"></div>
+  <div class="ng-label">Reference</div>
+  <a class="nl" onclick="go('glossary')"><span class="ni">📖</span> Glossary</a>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+<div class="ci">
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eye">Technical Documentation · v1.0</div>
+  <div class="hero-h">Agent5i Platform</div>
+  <div class="hero-sub">Enterprise AI platform for intelligent agents, automated multi-step workflows, and business process mapping.</div>
+  <div class="hero-pills">
+    <span class="pill">🤖 AI Agents</span>
+    <span class="pill">⚡ Recipes</span>
+    <span class="pill">🗺️ Planner</span>
+    <span class="pill">🔗 Webhook API</span>
+    <span class="pill">📚 Knowledge Base</span>
+    <span class="pill">💬 Platform Chat</span>
+  </div>
+</div>
+
+<!-- ── INTRODUCTION ───────────────────────── -->
+<section class="sec" id="intro">
+  <div class="sec-eye">Overview</div>
+  <div class="sec-h">What is Agent5i?</div>
+  <div class="sec-lead">Agent5i is an enterprise platform that puts AI to work on real business tasks. It is organized around four core capabilities.</div>
+  <div class="cg">
+    <div class="card"><div class="card-t">🤖 Run AI Agents</div><div class="card-b">Pre-built AI workers that perform specific jobs — summarize, research, analyze, classify, translate, and more.</div></div>
+    <div class="card"><div class="card-t">⚡ Build Workflows</div><div class="card-b">Chain agents and tools into repeatable multi-step Recipes; run on demand or on a schedule.</div></div>
+    <div class="card"><div class="card-t">🗺️ Map Processes</div><div class="card-b">Planner converts process descriptions into visual maps, then reimagines them with AI automation.</div></div>
+    <div class="card"><div class="card-t">💬 AI Assistant</div><div class="card-b">Platform Chat builds agents and workflows through plain-English conversation from any page.</div></div>
+  </div>
+
+  <div class="sub-h">Platform Areas</div>
+  <div class="ag">
+    <div class="ac"><div class="ac-icon">🤖</div><div class="ac-name">Agents</div><div class="ac-desc">Browse, run, and create AI agents</div></div>
+    <div class="ac"><div class="ac-icon">🔧</div><div class="ac-name">Tools</div><div class="ac-desc">Manage skills agents use to act</div></div>
+    <div class="ac"><div class="ac-icon">⚡</div><div class="ac-name">Workflows / Recipes</div><div class="ac-desc">Build, run, schedule, and monitor automations</div></div>
+    <div class="ac"><div class="ac-icon">🗺️</div><div class="ac-name">Planner</div><div class="ac-desc">Visual business process mapping</div></div>
+    <div class="ac"><div class="ac-icon">💬</div><div class="ac-name">Platform Chat</div><div class="ac-desc">AI assistant for the whole platform</div></div>
+    <div class="ac"><div class="ac-icon">📚</div><div class="ac-name">Knowledge Base</div><div class="ac-desc">Searchable personal document library</div></div>
+    <div class="ac"><div class="ac-icon">🗂️</div><div class="ac-name">My Files (Vault)</div><div class="ac-desc">Private file storage for agent inputs</div></div>
+    <div class="ac"><div class="ac-icon">📁</div><div class="ac-name">Workspace</div><div class="ac-desc">Output files produced by runs</div></div>
+    <div class="ac"><div class="ac-icon">⚙️</div><div class="ac-name">Administration</div><div class="ac-desc">Users, limits, AI models, sharing</div></div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── GETTING STARTED ────────────────────── -->
+<section class="sec" id="start">
+  <div class="sec-eye">Setup</div>
+  <div class="sec-h">Getting Started</div>
+
+  <div class="sub-h">Account Creation</div>
+  <p>Accounts are restricted to approved company email domains. Registration fields: work email, first &amp; last name, username, password.</p>
+  <div class="callout ci-warn"><span class="callout-ico">⏱️</span><div>Activation links (email subject: <strong>"Agent5i User Verification"</strong>) expire after <strong>4 hours</strong>. Password reset emails (subject: <strong>"Agent5i Reset Password"</strong>) also expire in 4 hours.</div></div>
+
+  <div class="sub-h">Authentication</div>
+  <p>Email + password sign-in. Sessions persist until inactivity timeout. Profile shows: username, email, name, account status, and join date.</p>
+  <div class="callout ci-info"><span class="callout-ico">📩</span><div>Support contact: <code class="ic">ailabs.admin@c5i.ai</code></div></div>
+
+  <div class="sub-h">Environment URLs</div>
+  <div class="cb">
+    <span class="lang">env</span>
+    <pre><code><span class="k">Production:</span>   <span class="url">https://agent5i.c5ailabs.com</span>
+<span class="k">Development:</span>  <span class="url">https://agent5idev.c5ailabs.com</span></code></pre>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── AGENTS ─────────────────────────────── -->
+<section class="sec" id="agents">
+  <div class="sec-eye">Core Concepts</div>
+  <div class="sec-h">Agents</div>
+  <div class="sec-lead">An agent is an AI-powered worker that performs one type of job. It accepts input (text, file, image), uses an AI model to reason, calls tools as needed, and returns a structured result.</div>
+  <div class="callout ci-info"><span class="callout-ico">💡</span><div>Agents wrap an AI model + tools under a single interface. Users only interact with inputs and outputs — no model management needed at runtime.</div></div>
+
+  <!-- BUILT-IN LIBRARY -->
+  <div class="sub-h" id="agents-lib">Built-in Agent Library</div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Agent ID</th><th>What it does</th><th>Key inputs</th></tr></thead>
+      <tbody>
+        <tr><td>ConversationalAgent</td><td>Open-ended conversation with web search</td><td>text query</td></tr>
+        <tr><td>DataAnalyzerAgent</td><td>Analyzes CSV / Excel / JSON — trends, totals, insights</td><td>file, query</td></tr>
+        <tr><td>DocumentSummarizerAgent</td><td>Condenses PDF / Word / text into a short summary</td><td>file</td></tr>
+        <tr><td>DocumentClassifierAgent</td><td>Sorts documents into categories by content</td><td>file, categories</td></tr>
+        <tr><td>DocumentCheckerAgent</td><td>Checks document completeness against criteria</td><td>file, criteria</td></tr>
+        <tr><td>DocumentEvaluatorAgent</td><td>Scores document against a rubric; returns feedback</td><td>file, rubric</td></tr>
+        <tr><td>CrawlerAgent</td><td>Pulls data from websites and web pages</td><td>URL</td></tr>
+        <tr><td>ResearcherAgent</td><td>Researches topic across the web; returns findings + sources</td><td>topic query</td></tr>
+        <tr><td>VisionAgent</td><td>Describes images, reads text, identifies content</td><td>image file</td></tr>
+        <tr><td>VideoAnalyzerAgent</td><td>Summarizes video; extracts key moments and transcript</td><td>video file / URL</td></tr>
+        <tr><td>TranslatorAgent</td><td>Translates text between languages</td><td>text, target language</td></tr>
+        <tr><td>NewAssetDetectorAgent</td><td>Compares two documents; highlights what is new or changed</td><td>two files</td></tr>
+        <tr><td>PlatformChatAgent</td><td>General-purpose conversational helper</td><td>text query</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- RUN MODES -->
+  <div class="sub-h" id="agents-run">Run Modes &amp; Features</div>
+  <div class="cg">
+    <div class="card"><div class="card-t"><span class="badge bp">Standard</span></div><div class="card-b">Wait for the full result. Required for supervisor and sequential agents.</div></div>
+    <div class="card"><div class="card-t"><span class="badge bg">Streaming</span></div><div class="card-b">Answer appears in real time as it generates. Supported on single agents only.</div></div>
+    <div class="card"><div class="card-t">🧪 Try Me</div><div class="card-b">Test an agent with sample input before production use.</div></div>
+    <div class="card"><div class="card-t">🔍 Traces</div><div class="card-b">Step-by-step trace of agent reasoning and tool calls for debugging.</div></div>
+    <div class="card"><div class="card-t">📜 History</div><div class="card-b">Full record of all past runs with inputs, outputs, and token usage.</div></div>
+    <div class="card"><div class="card-t">🔁 Conversation Context</div><div class="card-b">Multi-turn continuity via <code class="ic">session_id</code> + <code class="ic">chat_history</code> in API calls.</div></div>
+  </div>
+
+  <!-- CUSTOM AGENTS -->
+  <div class="sub-h" id="agents-custom">Building Custom Agents</div>
+  <p>Custom agents are created without coding through a definition form. Every new custom agent starts as a <strong>draft</strong>, requires <strong>approval</strong> before appearing in the library, and follows a draft → approval → approved lifecycle.</p>
+  <div class="callout ci-info"><span class="callout-ico">📋</span><div>Definition fields: name, description, instructions (system prompt), input fields, rules, tools, skills, category, icon/image.</div></div>
+
+  <!-- AGENT TYPES -->
+  <div class="sub-h" id="agents-types">Agent Types</div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Type</th><th>agent_type value</th><th>Description</th><th>Run mode</th></tr></thead>
+      <tbody>
+        <tr><td>Single</td><td><code class="ic">custom-agent</code></td><td>One AI worker with custom instructions and defined inputs</td><td>Standard / Streaming</td></tr>
+        <tr><td>Supervisor</td><td><code class="ic">supervisor</code></td><td>Manager AI coordinates multiple worker agents; set <code class="ic">max_rounds</code> to prevent infinite loops</td><td>Standard only</td></tr>
+        <tr><td>Sequential</td><td><code class="ic">sequential</code></td><td>Fixed chain of agents; each step's output is the next step's input. Ideal for extract → clean → summarize pipelines</td><td>Standard only</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SKILLS -->
+  <div class="sub-h" id="agents-skills">Skills</div>
+  <p>Skills are bundles of expert behavior attached to agents at build time by the agent author. End-users benefit automatically.</p>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Skill</th><th>Improves agent at…</th></tr></thead>
+      <tbody>
+        <tr><td>Data Analysis</td><td>Inspecting, cleaning, and analyzing spreadsheets and datasets</td></tr>
+        <tr><td>Debugging</td><td>Diagnosing errors and figuring out why something failed</td></tr>
+        <tr><td>Document Processing</td><td>Reading, summarizing, classifying, and comparing documents</td></tr>
+        <tr><td>Prompt Engineering</td><td>Writing clear, effective AI instructions</td></tr>
+        <tr><td>Structured Output</td><td>Producing clean, consistent, machine-readable output</td></tr>
+        <tr><td>Technical Writing</td><td>Writing documentation, runbooks, and guides</td></tr>
+        <tr><td>Web Research</td><td>Finding, verifying, and summarizing information from the web</td></tr>
+        <tr><td>Write SQL</td><td>Writing and explaining database queries</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── TOOLS ──────────────────────────────── -->
+<section class="sec" id="tools">
+  <div class="sec-eye">Core Concepts</div>
+  <div class="sec-h">Tools</div>
+  <div class="sec-lead">Tools perform single, concrete actions with no AI model involved. Agents reach for tools to take actions in the real world. <em>Agents are the workers; tools are what the workers reach for.</em></div>
+
+  <div class="sub-h" id="tools-builtin">Built-in Tools</div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Tool</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td>Web Search</td><td>Searches the internet</td></tr>
+        <tr><td>Website Crawler</td><td>Pulls content from web pages</td></tr>
+        <tr><td>Load CSV / Load Excel</td><td>Reads and parses spreadsheet data</td></tr>
+        <tr><td>Send Email</td><td>Sends email via a connected account (OAuth)</td></tr>
+        <tr><td>Fetch from Database</td><td>Pulls records from a database</td></tr>
+        <tr><td>Create PowerPoint / Generate PPT</td><td>Builds slide decks</td></tr>
+        <tr><td>Upload/Download cloud storage</td><td>Move files to/from Azure Blob or S3</td></tr>
+        <tr><td>Get Current Date</td><td>Returns today's date for time-aware tasks</td></tr>
+        <tr><td>VaultFileTool</td><td>Access the user's vault files inside a workflow step</td></tr>
+        <tr><td>KBRetreiveTool</td><td>Semantic search across the user's Knowledge Base</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sub-h">OAuth-Connected Tools</div>
+  <p>Tools that act on external accounts (e.g., Send Email via Outlook) trigger a one-time OAuth sign-in flow. After connecting, the tool acts on behalf of the user automatically for all future calls.</p>
+
+  <div class="sub-h" id="tools-mcp">MCP Tools (Advanced)</div>
+  <p>MCP (Model Context Protocol) is a standard for plugging in external service tools. Admin-controlled access. Once added, MCP tools behave identically to built-in tools.</p>
+  <p>Custom tools follow the same <strong>draft → approval → approved</strong> lifecycle as custom agents. The platform can generate a tool from a plain-English description, which can then be tested before submission.</p>
+</section>
+
+<hr class="divider">
+
+<!-- ── WORKFLOWS ───────────────────────────── -->
+<section class="sec" id="workflows">
+  <div class="sec-eye">Core Concepts</div>
+  <div class="sec-h">Workflows (Recipes)</div>
+  <div class="sec-lead">A Recipe is a saved, repeatable workflow — a directed graph of agents and tools. Design once, run on demand or on a schedule.</div>
+  <div class="callout ci-info"><span class="callout-ico">📐</span><div>Data model: <strong>nodes</strong> = steps (agents or tools); <strong>edges</strong> = connections that pass outputs forward. Think of it as a flowchart where each box is a step and arrows carry results.</div></div>
+
+  <div class="sub-h" id="wf-build">Building Workflows</div>
+  <div class="cg">
+    <div class="card">
+      <div class="card-t">💬 Workflow Chat (Recommended)</div>
+      <div class="card-b">Describe the workflow in plain English. The assistant builds and updates the visual canvas automatically. Steps are connected based on natural language descriptions.</div>
+    </div>
+    <div class="card">
+      <div class="card-t">✏️ Manual Editor</div>
+      <div class="card-b">Direct canvas editing. Reference steps using <code class="ic">#N</code> format (e.g., <code class="ic">#1</code> = Step 1). Configure interrupt, evaluator, input/output fields, and system prompt manually.</div>
+    </div>
+  </div>
+
+  <div class="sub2-h">Recipe Status</div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge bg">Active</span></td><td>Ready to run; eligible for scheduling</td></tr>
+        <tr><td><span class="badge bgr">Inactive</span></td><td>Draft or paused; will not run on a schedule</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sub-h" id="wf-logic">Loops, Branches &amp; Conditions</div>
+  <div class="cg">
+    <div class="card">
+      <div class="card-t">🔁 Loops</div>
+      <div class="card-b">Repeats steps for every item in a list. Requires a <strong>loop start</strong> (points at the list) and a <strong>loop end</strong> (collects results). All steps between start/end run once per item.</div>
+    </div>
+    <div class="card">
+      <div class="card-t">🔀 Branches</div>
+      <div class="card-b">Connect one step to two or more downstream steps to split into parallel paths (e.g., high-value items → email; low-value → archive).</div>
+    </div>
+    <div class="card">
+      <div class="card-t">🎯 Conditions (Filters)</div>
+      <div class="card-b">Attach a rule to a step so it only acts on matching items. Items that don't match are skipped at runtime.</div>
+    </div>
+    <div class="card">
+      <div class="card-t">⏸️ Interrupt</div>
+      <div class="card-b">A workflow pauses mid-run to wait for user input (file upload or confirmation). Resumes from the paused point — not from the beginning.</div>
+    </div>
+  </div>
+
+  <div class="sub2-h">Evaluator</div>
+  <p>A separate LLM call attached to a step that validates agent output against predefined quality criteria (accuracy, completeness, relevance). Acts as an independent validation layer before the final response is accepted. Configured per step in the manual editor.</p>
+
+  <div class="sub-h" id="wf-schedule">Scheduling &amp; Run History</div>
+  <p>Active Recipes can be scheduled by selecting days of the week and time of day (hour + minute). If a scheduled run fails unexpectedly, the platform retries automatically before giving up.</p>
+
+  <div class="sub2-h">Run Statuses</div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge bp">In Progress</span></td><td>Currently running</td></tr>
+        <tr><td><span class="badge bg">Completed</span></td><td>Finished successfully</td></tr>
+        <tr><td><span class="badge br">Failed</span></td><td>Error during run; error message and step breakdown available</td></tr>
+        <tr><td><span class="badge by">Crashed</span></td><td>Unexpected termination</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Each run records: timestamp, status, step-by-step breakdown, token usage, and error details. History serves as the audit trail.</p>
+</section>
+
+<hr class="divider">
+
+<!-- ── PLANNER ────────────────────────────── -->
+<section class="sec" id="planner">
+  <div class="sec-eye">Features</div>
+  <div class="sec-h">Planner</div>
+  <div class="sec-lead">Turns business processes into visual maps, then reimagines them with AI agents, tools, and human-in-the-loop steps. Current domains: <strong>Marketing</strong> and <strong>Supply Chain</strong>.</div>
+
+  <div class="sub-h">Process Map Components</div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Element</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td>Steps (Nodes)</td><td>Boxes representing individual process actions</td></tr>
+        <tr><td>Connections (Arrows)</td><td>Show how work flows between steps</td></tr>
+        <tr><td>Swimlanes</td><td>Horizontal lanes showing which role/team owns each step</td></tr>
+        <tr><td>Decision Points</td><td>Splits where flow diverges (e.g., Approved? → Yes / No)</td></tr>
+        <tr><td>Start / End</td><td>Entry and exit markers of the process</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sub-h">Conversations (Workspaces)</div>
+  <p>Each process lives in its own <strong>conversation</strong>: a persistent workspace holding the full chat history and all generated maps. Unlimited conversations; each can be renamed or archived. Archived conversations are retained for reference.</p>
+
+  <div class="sub-h">Building an AS-IS Map</div>
+  <ol class="sl">
+    <li>Start a conversation and describe the process in plain English.</li>
+    <li>Answer focused AI questions about goals, steps, roles, systems, and decision points.</li>
+    <li>Monitor the completeness indicator (0–100% across 3 trackers). Must reach 50%+ to unlock generation.</li>
+    <li>Click <strong>Generate</strong> to produce the visual process map.</li>
+    <li>Refine by chatting ("add an approval step after review," "merge these two steps").</li>
+  </ol>
+
+  <div class="sub-h">Document Upload <span class="badge by" style="font-size:10px;vertical-align:middle">Under Development</span></div>
+  <p>Supported types: PNG / JPG (whiteboard photos), PDF, BPMN, Visio, CSV / Excel / JSON. Multiple files per batch. AI extracts steps, connections, and roles, then asks clarifying questions to fill gaps.</p>
+
+  <div class="sub-h">Reimagine (AS-IS → TO-BE)</div>
+  <p>After generating the current-state map, click <strong>Enhance / Reimagine</strong>. The AI identifies bottlenecks, automation opportunities, and produces a new map with Agents, Tools, and Human-in-the-loop assignments alongside a change summary. <em>Export from Planner is under development.</em></p>
+
+  <div class="sub-h">Versioning</div>
+  <p>All maps auto-save and version. Every manual edit is a separate version. AS-IS and TO-BE maps are stored side by side. Users can revert to any previous version. Process Map Editor supports: add / rename / remove steps, redraw connections, move steps between swimlanes, mark step status.</p>
+</section>
+
+<hr class="divider">
+
+<!-- ── PLATFORM CHAT ───────────────────────── -->
+<section class="sec" id="chat">
+  <div class="sec-eye">Features</div>
+  <div class="sec-h">Platform Chat</div>
+  <div class="sec-lead">Built-in AI assistant accessible from anywhere on the platform. Context-aware: it knows which agent or workflow the user is currently viewing.</div>
+  <div class="cg">
+    <div class="card"><div class="card-t">🧠 Context-Aware</div><div class="card-b">Knows the active agent / workflow in view. Can reference vault files and Knowledge Base documents.</div></div>
+    <div class="card"><div class="card-t">🏗️ Builder</div><div class="card-b">Creates and edits agents and workflows through natural language conversation.</div></div>
+    <div class="card"><div class="card-t">▶️ Runner</div><div class="card-b">Runs agents and workflows on behalf of the user directly in chat.</div></div>
+    <div class="card"><div class="card-t">📅 Scheduler</div><div class="card-b">Schedules workflows through conversation.</div></div>
+  </div>
+  <p>Each conversation is saved as a session (most recent first). Users can start new sessions, revisit past ones, and delete conversations. Model selection is configurable per organization.</p>
+</section>
+
+<hr class="divider">
+
+<!-- ── KNOWLEDGE BASE ─────────────────────── -->
+<section class="sec" id="kb">
+  <div class="sec-eye">Features</div>
+  <div class="sec-h">Knowledge Base</div>
+  <div class="sec-lead">A personal, searchable document library. Documents are chunked and indexed for semantic search. The platform creates one Knowledge Base per user automatically.</div>
+
+  <div class="sub-h">Supported Document Types</div>
+  <div class="cg">
+    <div class="card"><div class="card-t">📄 PDF</div><div class="card-b">Text-based PDFs only. Scanned / image-only PDFs may not extract correctly.</div></div>
+    <div class="card"><div class="card-t">📝 Word (.docx)</div><div class="card-b">Full text extraction from Microsoft Word documents.</div></div>
+    <div class="card"><div class="card-t">📊 Spreadsheets</div><div class="card-b">Excel and CSV/TSV. Very large files may be truncated during processing.</div></div>
+    <div class="card"><div class="card-t">🔤 Plain text (.txt)</div><div class="card-b">Fully indexed without processing restrictions.</div></div>
+  </div>
+
+  <div class="sub-h">Document Status Flow</div>
+  <div class="flow">
+    <span class="badge by">Pending</span>
+    <span class="flow-arrow">→</span>
+    <span class="badge bp">Indexing</span>
+    <span class="flow-arrow">→</span>
+    <span class="badge bg">Indexed</span>
+    <span class="flow-arrow">&nbsp;or&nbsp;</span>
+    <span class="badge br">Failed (with reason)</span>
+  </div>
+  <p>Search modes: all documents at once, one specific document, or a selected set. Uses <strong>KBRetreiveTool</strong> inside agents and workflows.</p>
+
+  <div class="sub-h">Sharing Permissions</div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Role</th><th>Search &amp; read</th><th>Upload</th><th>Manage access</th></tr></thead>
+      <tbody>
+        <tr><td>Viewer</td><td>✅</td><td>❌</td><td>❌</td></tr>
+        <tr><td>Editor</td><td>✅</td><td>✅</td><td>❌</td></tr>
+        <tr><td>Admin</td><td>✅</td><td>✅</td><td>✅</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── MY FILES ───────────────────────────── -->
+<section class="sec" id="files">
+  <div class="sec-eye">Features</div>
+  <div class="sec-h">My Files (Vault)</div>
+  <div class="sec-lead">Private, per-user file storage for agent and workflow inputs. Accessible via <code class="ic">VaultFileTool</code> inside workflow steps and via webhook to external systems.</div>
+  <div class="cg">
+    <div class="card"><div class="card-t">Supported types</div><div class="card-b">CSV, Excel, JSON, PDF, Word, images, and any common file format.</div></div>
+    <div class="card"><div class="card-t">Operations</div><div class="card-b">Upload, list (with size + last-modified), download, delete.</div></div>
+    <div class="card"><div class="card-t">In workflows</div><div class="card-b">Steps reference vault files via <code class="ic">VaultFileTool</code>; agents can generate instructions for external systems to fetch vault files.</div></div>
+    <div class="card"><div class="card-t">In Platform Chat</div><div class="card-b">The assistant can reference uploaded files directly in conversation.</div></div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── WORKSPACE ──────────────────────────── -->
+<section class="sec" id="workspace">
+  <div class="sec-eye">Features</div>
+  <div class="sec-h">Workspace</div>
+  <div class="sec-lead">The "outbox" — collects files produced by agent and workflow runs (reports, exports, generated documents). My Files is the input; Workspace is the output.</div>
+  <p>Files are organized into sub-folders (e.g., <code class="ic">reports/</code>, <code class="ic">exports/</code>). Operations: browse folders, download files, delete files and folders.</p>
+
+  <div class="sub-h">Typical End-to-End Flow</div>
+  <ol class="sl">
+    <li>Upload a spreadsheet to <strong>My Files</strong>.</li>
+    <li>Optionally add a document to the <strong>Knowledge Base</strong> describing what the data means.</li>
+    <li>In <strong>Platform Chat</strong>, ask the assistant to analyze the spreadsheet.</li>
+    <li>The agent processes it and saves a report to the <strong>Workspace</strong>.</li>
+    <li>Download the report and reference it in another conversation or workflow.</li>
+  </ol>
+</section>
+
+<hr class="divider">
+
+<!-- ── WEBHOOKS ───────────────────────────── -->
+<section class="sec" id="webhooks">
+  <div class="sec-eye">API Reference</div>
+  <div class="sec-h">Webhooks</div>
+  <div class="sec-lead">Run agents and workflow Recipes from external systems via HTTP POST. Three action types share one base route.</div>
+
+  <div class="callout ci-warn"><span class="callout-ico">⚠️</span><div>Always include the <strong>trailing slash</strong> in webhook URLs. The agent identifier key is <strong><code class="ic">name</code></strong> (not <code class="ic">agent_name</code>). <code class="ic">user_input</code> is optional; defaults to <em>"Provide a detailed summary"</em> when omitted.</div></div>
+
+  <div class="sub-h" id="wh-base">Base Route &amp; Auth</div>
+  <div class="cb">
+    <span class="lang">URL</span>
+    <pre><code>/api/recipes/webhook/<span class="k">&lt;action&gt;</span>/
+
+<span class="c"># Supported &lt;action&gt; values:</span>
+<span class="k">agent</span>                 <span class="c"># Run a specific agent directly</span>
+<span class="k">orchestration</span>         <span class="c"># Run a saved Recipe by ID</span>
+<span class="k">orchestrationworkflow</span> <span class="c"># Run an inline workflow definition or resolve from recipe_id</span></code></pre>
+  </div>
+  <p>All webhook requests require <code class="ic">username</code> and <code class="ic">password</code> in the payload body (JSON or multipart).</p>
+
+  <div class="sub-h">Field Reference</div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Webhook</th><th>Required fields</th><th>Optional fields</th></tr></thead>
+      <tbody>
+        <tr><td>Agent</td><td><code>username</code> <code>password</code> <code>name</code></td><td><code>user_input</code> <code>session_id</code> <code>chat_history</code> <code>agent_type</code> <code>model</code> custom input fields</td></tr>
+        <tr><td>Orchestration</td><td><code>username</code> <code>password</code> <code>recipe_id</code></td><td><code>node_overrides</code> <code>session_id</code> <code>file_placements</code> + uploaded file parts</td></tr>
+        <tr><td>Orch. Workflow</td><td><code>username</code> <code>password</code> + one of: <code>workflow</code> / <code>nodes</code> / <code>recipe_id</code></td><td><code>node_overrides</code> <code>session_id</code> <code>file_placements</code> + uploaded file parts</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- AGENT WEBHOOK -->
+  <div class="sub-h" id="wh-agent">Agent Webhook</div>
+  <div class="ep"><span class="method mpost">POST</span><span class="ep-url">/api/recipes/webhook/agent/</span><span class="ep-desc">Run an agent directly</span></div>
+  <div class="ep"><span class="method mget">GET</span><span class="ep-url">/api/recipes/webhook/agent/?name=AgentName</span><span class="ep-desc">Discover expected input schema</span></div>
+
+  <div class="sub2-h">Basic JSON</div>
+  <div class="cb">
+    <span class="lang">curl</span><button class="cpbtn" onclick="cp(this)">Copy</button>
+    <pre><code>curl -X POST <span class="s">"$BASE_URL/api/recipes/webhook/agent/"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{
+    "username": "your_username",
+    "password": "your_password",
+    "name": "SummarizerAgent",
+    "user_input": "Summarize the attached context"
+  }'</span></code></pre>
+  </div>
+
+  <div class="sub2-h">With Conversation Context</div>
+  <div class="cb">
+    <span class="lang">curl</span><button class="cpbtn" onclick="cp(this)">Copy</button>
+    <pre><code>curl -X POST <span class="s">"$BASE_URL/api/recipes/webhook/agent/"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{
+    "username": "your_username",
+    "password": "your_password",
+    "name": "SummarizerAgent",
+    "user_input": "Continue from earlier context",
+    "session_id": "session-123",
+    "chat_history": [
+      {"from": "user", "message": "Previous question"},
+      {"from": "ai",   "message": "Previous answer"}
+    ]
+  }'</span></code></pre>
+  </div>
+
+  <div class="sub2-h">Custom Agent with Extra Input Fields</div>
+  <div class="callout ci-info"><span class="callout-ico">📌</span><div>For supervisor or sequential agents, pass additional values inside an <code class="ic">input_variables</code> object.</div></div>
+  <div class="cb">
+    <span class="lang">curl</span><button class="cpbtn" onclick="cp(this)">Copy</button>
+    <pre><code>curl -X POST <span class="s">"$BASE_URL/api/recipes/webhook/agent/"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{
+    "username": "your_username",
+    "password": "your_password",
+    "name": "MyCustomAgent",
+    "agent_type": "custom-agent",
+    "user_input": "Run analysis",
+    "customer_id": "CUST-1001",
+    "region": "APAC",
+    "model": "gpt-4o-mini"
+  }'</span></code></pre>
+  </div>
+
+  <div class="sub2-h">File Upload (multipart/form-data)</div>
+  <div class="cb">
+    <span class="lang">curl</span><button class="cpbtn" onclick="cp(this)">Copy</button>
+    <pre><code><span class="c"># General file upload — use "file" as the form key</span>
+curl -X POST <span class="s">"$BASE_URL/api/recipes/webhook/agent/"</span> \
+  -F <span class="s">"username=$USERNAME"</span> \
+  -F <span class="s">"password=$PASSWORD"</span> \
+  -F <span class="s">"name=SummarizerAgent"</span> \
+  -F <span class="s">"user_input=Summarize this file"</span> \
+  -F <span class="s">"file=@/absolute/path/to/input.pdf"</span>
+
+<span class="c"># Custom agent with a file-type param named "document":</span>
+<span class="c"># Use that param name as the form key instead of "file"</span>
+<span class="c"># -F "document=@/path/to/file.pdf"</span></code></pre>
+  </div>
+
+  <!-- ORCHESTRATION WEBHOOK -->
+  <div class="sub-h" id="wh-orch">Orchestration Webhook</div>
+  <div class="ep"><span class="method mpost">POST</span><span class="ep-url">/api/recipes/webhook/orchestration/</span><span class="ep-desc">Run a saved Recipe by ID</span></div>
+
+  <div class="sub2-h">Basic Request</div>
+  <div class="cb">
+    <span class="lang">curl</span><button class="cpbtn" onclick="cp(this)">Copy</button>
+    <pre><code>curl -X POST <span class="s">"$BASE_URL/api/recipes/webhook/orchestration/"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{
+    "username": "your_username",
+    "password": "your_password",
+    "recipe_id": 42
+  }'</span></code></pre>
+  </div>
+
+  <div class="sub2-h">With Node Overrides</div>
+  <div class="callout ci-info"><span class="callout-ico">📌</span><div><code class="ic">node_overrides</code> let you override input params, user input, or worker values for specific steps at call time. Reference steps by <code class="ic">step</code> number or <code class="ic">node_id</code>.</div></div>
+  <div class="cb">
+    <span class="lang">curl</span><button class="cpbtn" onclick="cp(this)">Copy</button>
+    <pre><code>curl -X POST <span class="s">"$BASE_URL/api/recipes/webhook/orchestration/"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{
+    "username": "your_username",
+    "password": "your_password",
+    "recipe_id": 42,
+    "session_id": "session-abc-001",
+    "node_overrides": [
+      {
+        "step": 1,
+        "input_params": {"query": "latest weekly sales"},
+        "user_input": "Focus on Q2"
+      },
+      {
+        "node_id": "node-17",
+        "workers": {"research_worker": {"topic": "inventory risk"}}
+      }
+    ]
+  }'</span></code></pre>
+  </div>
+
+  <div class="sub2-h">With File Upload (multipart)</div>
+  <div class="callout ci-info"><span class="callout-ico">📎</span><div>For multipart orchestration calls: put the JSON in a <code class="ic">payload</code> form field (as a string). Use <code class="ic">file_placements</code> to map each file field to the correct node input and step number.</div></div>
+  <div class="cb">
+    <span class="lang">curl</span><button class="cpbtn" onclick="cp(this)">Copy</button>
+    <pre><code>curl -X POST <span class="s">"$BASE_URL/api/recipes/webhook/orchestration/"</span> \
+  -F <span class="s">'payload={
+    "username": "your_username",
+    "password": "your_password",
+    "recipe_id": 42,
+    "session_id": "session-with-files",
+    "node_overrides": [
+      {"step": 2, "input_params": {"source_type": "file"}}
+    ],
+    "file_placements": [
+      {"file_field": "input_file_1", "input_param": "file_path", "step": 2}
+    ]
+  }'</span> \
+  -F <span class="s">"input_file_1=@/absolute/path/to/data.csv"</span></code></pre>
+  </div>
+
+  <!-- WORKFLOW WEBHOOK -->
+  <div class="sub-h" id="wh-wf">Orchestration Workflow Webhook</div>
+  <div class="ep"><span class="method mpost">POST</span><span class="ep-url">/api/recipes/webhook/orchestrationworkflow/</span><span class="ep-desc">Run an inline workflow definition or resolve from recipe_id</span></div>
+
+  <div class="sub2-h">Inline Workflow Definition</div>
+  <div class="cb">
+    <span class="lang">curl</span><button class="cpbtn" onclick="cp(this)">Copy</button>
+    <pre><code>curl -X POST <span class="s">"$BASE_URL/api/recipes/webhook/orchestrationworkflow/"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{
+    "username": "your_username",
+    "password": "your_password",
+    "workflow": {
+      "nodes": [
+        {
+          "id": "n1",
+          "data": {
+            "step": 1,
+            "name": "SummarizerAgent",
+            "input_params": [
+              {"name": "query", "input": "summarize this"}
+            ]
+          }
+        }
+      ],
+      "edges": []
+    }
+  }'</span></code></pre>
+  </div>
+
+  <div class="sub2-h">By Recipe ID with Node Overrides</div>
+  <div class="cb">
+    <span class="lang">curl</span><button class="cpbtn" onclick="cp(this)">Copy</button>
+    <pre><code>curl -X POST <span class="s">"$BASE_URL/api/recipes/webhook/orchestrationworkflow/"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{
+    "username": "your_username",
+    "password": "your_password",
+    "recipe_id": 42,
+    "session_id": "wf-session-01",
+    "node_overrides": [
+      {"step": 1, "input_params": {"query": "generate monthly insights"}}
+    ]
+  }'</span></code></pre>
+  </div>
+
+  <div class="sub2-h">Multipart with File Placement</div>
+  <div class="cb">
+    <span class="lang">curl</span><button class="cpbtn" onclick="cp(this)">Copy</button>
+    <pre><code>curl -X POST <span class="s">"$BASE_URL/api/recipes/webhook/orchestrationworkflow/"</span> \
+  -F <span class="s">'payload={
+    "username": "your_username",
+    "password": "your_password",
+    "session_id": "wf-multipart-01",
+    "workflow": {
+      "nodes": [
+        {
+          "id": "n1",
+          "data": {
+            "step": 1,
+            "name": "FileReaderAgent",
+            "input_params": [{"name": "file_path", "field_type": "file"}]
+          }
+        }
+      ],
+      "edges": []
+    },
+    "file_placements": [
+      {"file_field": "wf_file_1", "input_param": "file_path", "step": 1}
+    ]
+  }'</span> \
+  -F <span class="s">"wf_file_1=@/absolute/path/to/input.txt"</span></code></pre>
+  </div>
+
+  <!-- ERRORS -->
+  <div class="sub-h" id="wh-errors">Error Reference</div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Status</th><th>Error message</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td>401</td><td>Invalid credentials</td><td>Verify <code>username</code> and <code>password</code></td></tr>
+        <tr><td>400</td><td>name is required for agent execution</td><td>Add <code>name</code> to the payload</td></tr>
+        <tr><td>400</td><td>recipe_id is required for orchestration</td><td>Add <code>recipe_id</code> to the payload</td></tr>
+        <tr><td>400</td><td>Invalid JSON</td><td>Validate the JSON body or multipart payload string</td></tr>
+        <tr><td>400</td><td>Multipart file field error</td><td>Ensure every <code>file_placements</code> entry references an actual uploaded file key</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── GLOSSARY ───────────────────────────── -->
+<section class="sec" id="glossary">
+  <div class="sec-eye">Reference</div>
+  <div class="sec-h">Glossary</div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Term</th><th>Plain-English meaning</th></tr></thead>
+      <tbody>
+        <tr><td>Agent</td><td>An AI worker that performs a specific task for you</td></tr>
+        <tr><td>Tool</td><td>A single concrete action an agent can use (e.g., send email, read a spreadsheet)</td></tr>
+        <tr><td>Skill</td><td>A bundle of expertise attached to an agent at build time</td></tr>
+        <tr><td>Recipe / Workflow</td><td>A saved, repeatable, multi-step automation built from agents and tools</td></tr>
+        <tr><td>Step / Node</td><td>One item in a workflow — either an agent or a tool</td></tr>
+        <tr><td>Connection / Edge</td><td>A link between two steps that sets order and passes results forward</td></tr>
+        <tr><td>Loop</td><td>A workflow section that repeats steps for every item in a list</td></tr>
+        <tr><td>Branch</td><td>A point where a workflow splits into two or more parallel paths</td></tr>
+        <tr><td>Condition / Filter</td><td>A rule that makes a step act only on items that match it</td></tr>
+        <tr><td>Workflow Chat</td><td>Build workflows by describing them in plain English to the assistant</td></tr>
+        <tr><td>Platform Chat</td><td>General AI assistant that answers questions and takes real actions on the platform</td></tr>
+        <tr><td>Knowledge Base</td><td>Personal searchable library of uploaded and indexed documents</td></tr>
+        <tr><td>My Files / Vault</td><td>Private storage for files used as agent and workflow inputs</td></tr>
+        <tr><td>Workspace</td><td>Where output files from agent and workflow runs are saved</td></tr>
+        <tr><td>Run / Execution</td><td>A single invocation of an agent or workflow</td></tr>
+        <tr><td>Usage allowance (tokens)</td><td>A per-user cap on AI compute consumed</td></tr>
+        <tr><td>Supervisor agent</td><td>A manager AI that coordinates multiple worker agents</td></tr>
+        <tr><td>Sequential agent</td><td>Agents running one after another, each passing results to the next</td></tr>
+        <tr><td>Streaming</td><td>Watching an agent's answer appear in real time as it generates</td></tr>
+        <tr><td>Process map</td><td>A visual diagram of how a business process works, built in the Planner</td></tr>
+        <tr><td>Swimlane</td><td>A lane in a process map showing which role or team owns a step</td></tr>
+        <tr><td>AS-IS / TO-BE</td><td>Current state process map vs. an improved, optimized version</td></tr>
+        <tr><td>Interrupt</td><td>A workflow pause that waits for user input before resuming</td></tr>
+        <tr><td>Evaluator</td><td>Separate LLM call that validates agent output quality before returning it</td></tr>
+        <tr><td>node_overrides</td><td>Webhook parameter to override specific step inputs at call time</td></tr>
+        <tr><td>file_placements</td><td>Webhook mapping that routes an uploaded file to the correct workflow step</td></tr>
+        <tr><td>MCP</td><td>Model Context Protocol — standard for plugging external tools into the platform</td></tr>
+        <tr><td>VaultFileTool</td><td>Tool that gives workflow steps access to the user's vault files</td></tr>
+        <tr><td>KBRetreiveTool</td><td>Tool that runs semantic search over the user's Knowledge Base</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer class="ft">
+  <span class="ft-logo">Agent5i</span>
+  <span>Platform User Guide v1.0 &nbsp;·&nbsp; © C5i &nbsp;·&nbsp; <a href="mailto:ailabs.admin@c5i.ai">ailabs.admin@c5i.ai</a></span>
+</footer>
+
+</div>
+</main>
+
+<script>
+const secs=document.querySelectorAll('.sec');
+const nls=document.querySelectorAll('.nl');
+
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      nls.forEach(l=>l.classList.remove('active'));
+      const a=document.querySelector(`.nl[onclick*="'${e.target.id}'"]`);
+      if(a)a.classList.add('active');
+    }
+  });
+},{threshold:.15,rootMargin:'-56px 0px -60% 0px'});
+secs.forEach(s=>obs.observe(s));
+
+function go(id){
+  const el=document.getElementById(id);
+  if(el)el.scrollIntoView({behavior:'smooth'});
+}
+
+function cp(btn){
+  const code=btn.nextElementSibling.textContent;
+  navigator.clipboard.writeText(code).then(()=>{
+    btn.textContent='Copied!';
+    setTimeout(()=>btn.textContent='Copy',1800);
+  });
+}
+
+function doSearch(v){
+  secs.forEach(s=>{
+    s.style.opacity=(!v||s.textContent.toLowerCase().includes(v.toLowerCase()))?'1':'0.25';
+    s.style.transition='opacity .2s';
+  });
+}
+</script>
+</body>
+</html>

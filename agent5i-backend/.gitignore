@@ -1,0 +1,61 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# vscode files
+.vscode
+.pep8
+
+# Backup and temporary files
+*~
+*.bak
+*.swp
+*.log
+
+# Static files (generated during collectstatic)
+/staticfiles/
+
+# Media files (user-uploaded content)
+/media/
+
+# Secret keys, environment-specific settings
+*.env
+!dummy.env
+
+# Local development settings
+local_settings.py
+
+# Database files
+*.sqlite3
+
+# Dependency directories
+venv/
+env/
+agenthubenv
+.env
+backup
+static/
+logs/
+
+# Not adding datafiles
+hub/data
+hub/local_cache
+hub/logs
+hub/notebooks
+hub/agent_hub.py
+hub/credentials.json
+hub/token.json
+
+aihub.py
+examples
+
+tests
+workflow-tests
+update-plans-setups-md
+scripts
+.streamlit
+.pre-commit-config.yaml
+./claude/
+CLAUDE.*

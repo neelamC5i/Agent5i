@@ -1,0 +1,69 @@
+trigger:
+  branches:
+    include:
+      - production
+
+pr:
+  branches:
+    exclude:
+      - '*'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  group: 'agent5iv1prod'
+  projectFolder: '/home/ubuntu/azure-pipelines/backend/'
+  containerName: 'agent5i-prod-backend'
+
+steps:
+
+  - checkout: self
+
+
+  - task: DownloadSecureFile@1
+    inputs:
+      secureFile: 'agent5i-prod-backend-env.txt'
+      destination: '$(Agent.TempDirectory)/'
+
+
+  - script: |
+      echo "Renaming the secure file..."
+      mv $(Agent.TempDirectory)/agent5i-prod-backend-env.txt $(Build.SourcesDirectory)/.env
+    displayName: 'Rename agent5i-prod-backend-env.txt to .env'
+
+
+  - task: CopyFilesOverSSH@0
+    inputs:
+      sshEndpoint: 'agent5iv1prodapplicationvm'
+      sourceFolder: '$(Build.SourcesDirectory)'
+      contents: '**/*'
+      targetFolder: '$(projectFolder)'
+      cleanTargetFolder: true
+    displayName: 'Copy Files to Target VM'
+
+  # Step 5: Use SSH to build and run the Docker container
+  - task: SSH@0
+    inputs:
+      sshEndpoint: 'agent5iv1prodapplicationvm'
+      runOptions: 'inline'
+      failOnStderr: false
+      inline: |
+        
+        export DOCKER_BUILDKIT=1
+        
+        
+        echo "Building Docker image..."
+        docker build -t agent5i-prod-backend -f /home/ubuntu/azure-pipelines/backend/Dockerfile/production/Dockerfile-Backend /home/ubuntu/azure-pipelines/backend/. 2> build_errors.log || { cat build_errors.log; exit 1; }
+
+
+        containerName="agent5i-prod-backend"
+        
+
+        docker stop ${containerName} || true
+        docker rm -f ${containerName} || true
+
+
+        echo "Running Docker container..."
+        docker run --restart always -d -p 8000:8000 --name ${containerName} ${containerName}
+    displayName: 'Build, Run, and Stream Logs from Docker Container'

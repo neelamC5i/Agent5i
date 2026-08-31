@@ -1,0 +1,20 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+COPY . /app/
+
+RUN pip install --no-cache-dir -r requirements.txt
+RUN apt-get update && apt-get install -y libgl1 && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
+RUN pip uninstall bson -y
+RUN pip uninstall pymongo -y
+RUN pip install pymongo
+RUN pip install prefect==3.6.7
+
+ENV PREFECT_API_URL="http://4.213.225.68:4200/api"
+ENV PREFECT_WORKER_QUERY_SECONDS="10"
+
+EXPOSE 4200 
+
+CMD ["prefect", "worker", "start", "-p", "parallel-agent-flows", "--limit", "1", "--prefetch-seconds", "0"]

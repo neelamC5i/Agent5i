@@ -1,0 +1,21 @@
+// components/Icon.tsx
+
+import React from "react";
+
+const Icon: React.FC<React.HTMLAttributes<SVGElement>> = ({ className }) => (
+  <svg
+    className={className}
+    width='72'
+    height='72'
+    viewBox='0 0 72 72'
+    fill='currentColor'
+    xmlns='http://www.w3.org/2000/svg'
+  >
+    <path
+      d='M0 57.01V72.01H15L59.24 27.77L44.24 12.77L0 57.01ZM70.84 16.17C72.4 14.61 72.4 12.09 70.84 10.53L61.48 1.17C59.92 -0.39 57.4 -0.39 55.84 1.17L48.52 8.49L63.52 23.49L70.84 16.17Z'
+      fill='currentColor'
+    />
+  </svg>
+);
+
+export default Icon;

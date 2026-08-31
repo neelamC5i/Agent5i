@@ -1,0 +1,39 @@
+trigger: none
+
+schedules:
+  - cron: "30 19 * * *"
+    displayName: "Nightly Run at 1 AM IST"
+    branches:
+      include:
+        - development
+    always: true
+
+pr:
+  branches:
+    exclude:
+      - '*'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+  # Step 1: Use SSH to build and run the Docker container
+  - task: SSH@0
+    inputs:
+      sshEndpoint: 'agent5iv1devapplicationvm'
+      runOptions: 'inline'
+      failOnStderr: false
+      inline: |
+        echo "Pruning unused Docker images..."
+        sudo docker image prune -f
+        sudo docker builder prune -f --filter "until=24h"
+
+  - task: SSH@0
+    inputs:
+      sshEndpoint: 'agent5iv1devprefecthostvm'
+      runOptions: 'inline'
+      failOnStderr: false
+      inline: |
+        echo "Pruning unused Docker images..."
+        sudo docker image prune -f
+        sudo docker builder prune -f --filter "until=24h"

@@ -1,0 +1,1 @@
+SYSTEM_PROMPT = """"Your task is to crawl all the metadata present in the text provided to you."""

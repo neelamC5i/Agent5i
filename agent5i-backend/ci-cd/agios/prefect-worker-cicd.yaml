@@ -1,0 +1,80 @@
+trigger:
+  branches:
+    include:
+      - agios
+
+pr:
+  branches:
+    exclude:
+      - '*'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+stages:
+  - stage: WorkersDeployment
+    displayName: 'Build and Deploy Worker Image to ACR + AKS'
+    jobs:
+      - job: WorkersDeployment
+        displayName: 'Worker Deployment Job'
+        steps:
+          - checkout: self
+            lfs: true
+
+          - script: |
+              set -e
+              git lfs fetch
+              git lfs pull
+            displayName: 'Initialize and Pull Git LFS Files'
+
+          - task: DownloadSecureFile@1
+            name: downloadEnvWorker
+            inputs:
+              secureFile: 'agios-backend-env.txt'
+
+          - script: |
+              set -e
+              echo "Renaming the secure file..."
+              mv $(Agent.TempDirectory)/agios-backend-env.txt $(Build.SourcesDirectory)/.env
+            displayName: 'Rename agios-backend-env.txt to .env'
+
+          - task: AzureCLI@2
+            displayName: 'Build and Push Docker Image to ACR'
+            inputs:
+              azureSubscription: 'AgiosAppService'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                set -e
+                echo "Building and pushing Worker image to ACR..."
+                az acr build -t agiosv1acr.azurecr.io/agios-prefect-worker:latest --registry agiosv1acr --file Dockerfile/agios/Dockerfile-Prefect-Worker $(Build.SourcesDirectory)
+
+          - script: |
+              set -e
+              echo "Installing kubelogin..."
+              sudo az aks install-cli
+            displayName: 'Install kubelogin'
+
+          - task: AzureCLI@2
+            displayName: 'Delete old deployment and apply new YAML to AKS'
+            inputs:
+              azureSubscription: 'AgiosAppService'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                set -e
+
+                az aks get-credentials --resource-group agios_V1_RG --name agiosprefectserverv1aks --overwrite-existing
+
+                YAML_PATH="$(Build.SourcesDirectory)/ci-cd/agios/k8s/agios-prefect-worker.yaml"
+
+                echo "Deleting existing deployment..."
+                kubectl delete deployment agios-prefect-worker --ignore-not-found
+
+                echo "Applying YAML..."
+                kubectl apply -f $YAML_PATH
+
+                echo "Waiting for rollout..."
+                kubectl rollout status deployment/agios-prefect-worker
+
+                echo "AKS deployment completed successfully."

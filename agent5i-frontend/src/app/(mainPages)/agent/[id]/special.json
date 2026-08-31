@@ -1,0 +1,67 @@
+{
+  "image_url": "https://agenthubv1azfiles.blob.core.windows.net/static/CompanyReportAgent.png?se=2025-03-13T11%3A11%3A11Z&sp=r&sv=2025-01-05&sr=b&sig=NQZiGteIhSlSg3IHIbxGI4A6d9JewvIPWEMYsRC5ITY%3D",
+  "name": "CompanyReportAgent",
+  "description": "Creates Competitor Analysis Report based on given own Company details and Competitor details.",
+  "is_specia_agent": true,
+  "special_inputs": [
+    {
+      "name": "file",
+      "title": "File",
+      "field_type": "file",
+      "placeholder": "Upload file for agent to process content",
+      "filetype_allowed": ["pptx", "docx", "pdf"]
+    },
+    {
+      "name": "CVs",
+      "input": "cv1",
+      "title": "Select CVs",
+      "values": ["cv1", "cv2", "cv3"],
+      "field_type": "dropdown"
+    }
+  ],
+  "input_params": [
+    {
+      "name": "my_company_info",
+      "title": "My Company Info",
+      "field_type": "text",
+      "placeholder": "Please Enter the Personal company Info"
+    },
+    {
+      "name": "competitors_info",
+      "title": "Competitor Info as Dict",
+      "field_type": "text",
+      "placeholder": "Please enter Competitors Info as Dict"
+    },
+    {
+      "name": "score_threshold",
+      "title": "Threshold Score",
+      "field_type": "text",
+      "placeholder": "Threshold Score"
+    },
+    {
+      "name": "max_iterations",
+      "title": "Max Iterations",
+      "field_type": "text",
+      "placeholder": "Max loop Iterations"
+    },
+    {
+      "name": "my_company_crawled_data",
+      "title": "My Company Crawled Data",
+      "field_type": "text",
+      "placeholder": "My Company crawled Data"
+    },
+    {
+      "name": "competitors_crawled_data",
+      "title": "competitors_crawled_data",
+      "field_type": "text",
+      "placeholder": "Competitos Crawled Data"
+    }
+  ],
+  "output_params": [
+    {
+      "format": "json",
+      "field_type": "json"
+    }
+  ],
+  "system_prompt": null
+}

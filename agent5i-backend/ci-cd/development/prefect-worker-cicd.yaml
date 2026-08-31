@@ -1,0 +1,80 @@
+trigger:
+  branches:
+    include:
+      - development
+
+pr:
+  branches:
+    exclude:
+      - '*'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+stages:
+  - stage: WorkersDeployment
+    displayName: 'Build and Deploy Worker Image to ACR + AKS'
+    jobs:
+      - job: WorkersDeployment
+        displayName: 'Worker Deployment Job'
+        steps:
+          - checkout: self
+            lfs: true
+
+          - script: |
+              set -e
+              git lfs fetch
+              git lfs pull
+            displayName: 'Initialize and Pull Git LFS Files'
+
+          - task: DownloadSecureFile@1
+            name: downloadEnvWorker
+            inputs:
+              secureFile: 'agent5i-dev-backend-env.txt'
+
+          - script: |
+              set -e
+              echo "Renaming the secure file..."
+              mv $(Agent.TempDirectory)/agent5i-dev-backend-env.txt $(Build.SourcesDirectory)/.env
+            displayName: 'Rename agent5i-dev-backend-env.txt to .env'
+
+          - task: AzureCLI@2
+            displayName: 'Build and Push Docker Image to ACR'
+            inputs:
+              azureSubscription: 'agent5idevsp'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                set -e
+                echo "Building and pushing Worker image to ACR..."
+                az acr build -t agent5iv1devacr.azurecr.io/agent5i-dev-prefect-worker:latest --registry agent5iv1devacr --file Dockerfile/development/Dockerfile-Prefect-Worker $(Build.SourcesDirectory)
+
+          - script: |
+              set -e
+              echo "Installing kubelogin..."
+              sudo az aks install-cli
+            displayName: 'Install kubelogin'
+
+          - task: AzureCLI@2
+            displayName: 'Delete old deployment and apply new YAML to AKS'
+            inputs:
+              azureSubscription: 'agent5idevsp'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                set -e
+
+                az aks get-credentials --resource-group agent5i --name agent5iv1devaks --overwrite-existing
+
+                YAML_PATH="$(Build.SourcesDirectory)/ci-cd/development/k8s/agent5i-dev-prefect-worker.yaml"
+
+                echo "Deleting existing deployment..."
+                kubectl delete deployment agent5i-dev-prefect-worker --ignore-not-found
+
+                echo "Applying YAML..."
+                kubectl apply -f $YAML_PATH
+
+                echo "Waiting for rollout..."
+                kubectl rollout status deployment/agent5i-dev-prefect-worker
+
+                echo "AKS deployment completed successfully."

@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prefect Database Browser</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            display: flex;
+            height: calc(100vh - 200px);
+            min-height: 600px;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            border-right: 1px solid #e0e0e0;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .table-list {
+            list-style: none;
+        }
+
+        .table-item {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .table-item:hover {
+            background: #667eea;
+            color: white;
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .table-item.active {
+            background: #667eea;
+            color: white;
+            border-color: #764ba2;
+        }
+
+        .table-name {
+            font-weight: 600;
+            font-size: 1em;
+        }
+
+        .table-info {
+            font-size: 0.85em;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .table-title {
+            font-size: 1.8em;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #c33;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .data-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .data-table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .data-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 0.9em;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f5f5f5;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 30px;
+            padding: 20px;
+        }
+
+        .pagination button {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination-info {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state h3 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        .refresh-btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-left: 10px;
+        }
+
+        .refresh-btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .db-path {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s ease;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .query-container {
+            display: none;
+        }
+
+        .query-container.active {
+            display: block;
+        }
+
+        .query-editor {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+            resize: vertical;
+            margin-bottom: 15px;
+        }
+
+        .query-editor:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .query-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .execute-btn {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .execute-btn:hover:not(:disabled) {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .execute-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .clear-btn {
+            padding: 12px 30px;
+            background: #f8f9fa;
+            color: #666;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .clear-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .query-result-info {
+            padding: 10px 15px;
+            background: #f0f7ff;
+            border-left: 4px solid #667eea;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .query-examples {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .query-examples h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .query-example {
+            padding: 8px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .query-example:hover {
+            background: #e8f0ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Prefect Database Browser</h1>
+            <p>Browse and explore your Prefect database</p>
+            <div id="api-info" style="margin-top: 10px; font-size: 0.9em; opacity: 0.9;"></div>
+        </div>
+        <div class="content">
+            <div class="sidebar">
+                <h2>Tables</h2>
+                <div id="loading-tables" class="loading">Loading tables...</div>
+                <ul id="table-list" class="table-list" style="display: none;"></ul>
+                <div id="error-tables" class="error" style="display: none;"></div>
+            </div>
+            <div class="main-content">
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('tables')">📊 Tables</button>
+                    <button class="tab" onclick="switchTab('query')">🔍 SQL Query</button>
+                </div>
+                
+                <div id="tables-view" class="query-container active">
+                    <div id="table-content">
+                        <div class="empty-state">
+                            <h3>Select a table</h3>
+                            <p>Choose a table from the sidebar to view its data</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="query-view" class="query-container">
+                    <textarea id="query-editor" class="query-editor" placeholder="Enter your SQL query here (SELECT only)...&#10;&#10;Example:&#10;SELECT * FROM deployment LIMIT 10;"></textarea>
+                    <div class="query-actions">
+                        <button class="execute-btn" onclick="executeQuery()">▶ Execute Query</button>
+                        <button class="clear-btn" onclick="clearQuery()">Clear</button>
+                    </div>
+                    <div id="query-result"></div>
+                    <div class="query-examples">
+                        <h4 style="margin-top: 15px;">Example Queries</h4>
+                        <div class="query-example" onclick="setQuery('SELECT * FROM deployment LIMIT 10')">
+                            SELECT * FROM deployment LIMIT 10
+                        </div>
+                        <div class="query-example" onclick="setQuery('SELECT name, id FROM deployment')">
+                            SELECT name, id FROM deployment
+                        </div>
+                        <div class="query-example" onclick="setQuery('SELECT * FROM deployment_schedule')">
+                            SELECT * FROM deployment_schedule
+                        </div>
+                        <div class="query-example" onclick="setQuery('SELECT * FROM flow_run ORDER BY created DESC LIMIT 20')">
+                            SELECT * FROM flow_run ORDER BY created DESC LIMIT 20
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTable = null;
+        let currentPage = 1;
+        const perPage = 50;
+
+        // Load tables on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTables();
+            loadApiInfo();
+        });
+
+        async function loadApiInfo() {
+            try {
+                const response = await fetch('/api/recipes/prefect-db/tables/');
+                const data = await response.json();
+                if (data.source === 'local_sqlite') {
+                    document.getElementById('api-info').innerHTML = 
+                        `💾 Using local SQLite database`;
+                }
+            } catch (e) {
+                // Ignore errors
+            }
+        }
+
+        async function loadTables() {
+            const loadingEl = document.getElementById('loading-tables');
+            const tableListEl = document.getElementById('table-list');
+            const errorEl = document.getElementById('error-tables');
+
+            try {
+                loadingEl.style.display = 'block';
+                tableListEl.style.display = 'none';
+                errorEl.style.display = 'none';
+
+                const response = await fetch('/api/recipes/prefect-db/tables/');
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to load tables');
+                }
+
+                tableListEl.innerHTML = '';
+                data.tables.forEach(table => {
+                    const li = document.createElement('li');
+                    li.className = 'table-item';
+                    li.dataset.tableName = table.name;  // Store table name in data attribute
+                    li.onclick = () => selectTable(table.name);
+                    // Format row count - handle both numbers and strings
+                    let rowCount = table.row_count;
+                    if (rowCount === null || rowCount === undefined) {
+                        rowCount = '?';
+                    } else if (typeof rowCount === 'number') {
+                        rowCount = rowCount.toLocaleString();  // Format with commas
+                    }
+                    const errorBadge = table.error ? ' ⚠️' : '';
+                    li.innerHTML = `
+                        <div class="table-name">💾 ${table.name}${errorBadge}</div>
+                        <div class="table-info">${rowCount} rows • ${table.columns.length} columns</div>
+                    `;
+                    tableListEl.appendChild(li);
+                });
+                
+                // Update API info
+                if (data.source === 'local_sqlite') {
+                    document.getElementById('api-info').innerHTML = 
+                        `💾 Using local SQLite database`;
+                }
+
+                loadingEl.style.display = 'none';
+                tableListEl.style.display = 'block';
+            } catch (error) {
+                loadingEl.style.display = 'none';
+                errorEl.style.display = 'block';
+                errorEl.innerHTML = `
+                    <strong>Error loading tables:</strong><br>
+                    ${error.message}<br><br>
+                    <strong>Common locations:</strong><br>
+                    ${data.suggested_paths ? data.suggested_paths.map(p => `• ${p}`).join('<br>') : '• ~/.prefect/prefect.db'}
+                `;
+            }
+        }
+
+        async function selectTable(tableName) {
+            currentTable = tableName;
+            currentPage = 1;
+
+            // Update active state - use data attribute for reliable matching
+            document.querySelectorAll('.table-item').forEach(item => {
+                if (item.dataset.tableName === tableName) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+
+            await loadTableData(tableName, 1);
+        }
+
+        async function loadTableData(tableName, page) {
+            const contentEl = document.getElementById('table-content');
+            contentEl.innerHTML = '<div class="loading">Loading data...</div>';
+
+            try {
+                // Always use local SQLite database
+                const response = await fetch(
+                    `/api/recipes/prefect-db/table-data/?table=${encodeURIComponent(tableName)}&page=${page}&per_page=${perPage}`
+                );
+                
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ error: `HTTP ${response.status}: ${response.statusText}` }));
+                    throw new Error(errorData.error || `Failed to fetch: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to load table data');
+                }
+
+                let html = `
+                    <div class="table-header">
+                        <div class="table-title">💾 ${data.table}</div>
+                        <button class="refresh-btn" onclick="loadTableData('${tableName}', ${page})">🔄 Refresh</button>
+                    </div>
+                `;
+
+                if (data.data.length === 0) {
+                    html += '<div class="empty-state"><h3>No data</h3><p>This table is empty</p></div>';
+                } else {
+                    // Build table
+                    html += '<table class="data-table"><thead><tr>';
+                    data.columns.forEach(col => {
+                        const colName = typeof col === 'string' ? col : col.name;
+                        const colType = typeof col === 'string' ? 'string' : (col.type || 'string');
+                        html += `<th>${colName}<br><small style="opacity: 0.8; font-weight: normal;">${colType}</small></th>`;
+                    });
+                    html += '</tr></thead><tbody>';
+
+                    data.data.forEach(row => {
+                        html += '<tr>';
+                        data.columns.forEach(col => {
+                            const colName = typeof col === 'string' ? col : col.name;
+                            let value = row[colName];
+                            if (value === null || value === undefined) {
+                                value = '<em style="color: #999;">NULL</em>';
+                            } else if (typeof value === 'string' && value.length > 100) {
+                                value = value.substring(0, 100) + '...';
+                            } else if (typeof value === 'object') {
+                                value = JSON.stringify(value);
+                            }
+                            html += `<td>${value}</td>`;
+                        });
+                        html += '</tr>';
+                    });
+
+                    html += '</tbody></table>';
+
+                    // Pagination
+                    const totalRows = data.pagination?.total_rows || data.data.length;
+                    const totalPages = data.pagination?.total_pages || 1;
+                    const hasMore = data.pagination?.has_more || false;
+                    
+                    // Format total rows for display
+                    let totalRowsDisplay = totalRows;
+                    if (typeof totalRows === 'number') {
+                        totalRowsDisplay = totalRows.toLocaleString();
+                    }
+                    
+                    // Always show pagination if there are multiple pages or if we know there's more data
+                    if (totalPages > 1 || hasMore || data.data.length >= perPage) {
+                        html += `
+                            <div class="pagination">
+                                <button onclick="changePage(${page - 1})" ${page === 1 ? 'disabled' : ''}>
+                                    ← Previous
+                                </button>
+                                <span class="pagination-info">
+                                    Page ${page} of ${totalPages > 1 ? totalPages : '?'} 
+                                    ${totalRows > 0 ? `(${totalRowsDisplay}${hasMore ? '+' : ''} total rows)` : hasMore ? '(more available)' : '(count unavailable)'}
+                                </span>
+                                <button onclick="changePage(${page + 1})" ${page >= totalPages && !hasMore ? 'disabled' : ''}>
+                                    Next →
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        html += `
+                            <div class="pagination">
+                                <span class="pagination-info">
+                                    ${totalRows > 0 ? `${totalRowsDisplay} total rows` : `${data.data.length} rows shown`}
+                                </span>
+                            </div>
+                        `;
+                    }
+                }
+
+                contentEl.innerHTML = html;
+            } catch (error) {
+                let errorMessage = error.message || 'Unknown error occurred';
+                // If it's a network error, provide more helpful message
+                if (errorMessage.includes('Failed to fetch') || errorMessage.includes('NetworkError')) {
+                    errorMessage = 'Failed to fetch data from server. Please check your connection and try again.';
+                }
+                contentEl.innerHTML = `
+                    <div class="error">
+                        <strong>Error loading table data:</strong><br>
+                        ${errorMessage}<br><br>
+                        <button class="refresh-btn" onclick="loadTableData('${tableName}', ${page})">🔄 Retry</button>
+                    </div>
+                `;
+            }
+        }
+
+        function changePage(newPage) {
+            if (currentTable) {
+                currentPage = newPage;
+                loadTableData(currentTable, newPage);
+            }
+        }
+
+        function switchTab(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(t => {
+                t.classList.remove('active');
+                if ((tab === 'tables' && t.textContent.includes('Tables')) || 
+                    (tab === 'query' && t.textContent.includes('Query'))) {
+                    t.classList.add('active');
+                }
+            });
+            
+            // Update views
+            document.getElementById('tables-view').classList.toggle('active', tab === 'tables');
+            document.getElementById('query-view').classList.toggle('active', tab === 'query');
+        }
+
+        function setQuery(query) {
+            document.getElementById('query-editor').value = query;
+        }
+
+        function clearQuery() {
+            document.getElementById('query-editor').value = '';
+            document.getElementById('query-result').innerHTML = '';
+        }
+
+        async function executeQuery() {
+            const query = document.getElementById('query-editor').value.trim();
+            const resultEl = document.getElementById('query-result');
+            const executeBtn = document.querySelector('.execute-btn');
+            
+            if (!query) {
+                resultEl.innerHTML = '<div class="error">Please enter a SQL query</div>';
+                return;
+            }
+            
+            executeBtn.disabled = true;
+            executeBtn.textContent = '⏳ Executing...';
+            resultEl.innerHTML = '<div class="loading">Executing query...</div>';
+            
+            try {
+                const response = await fetch('/api/recipes/prefect-db/query/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query: query })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'Query execution failed');
+                }
+                
+                let html = `
+                    <div class="query-result-info">
+                        ✅ Query executed successfully • ${data.row_count} row(s) returned
+                    </div>
+                `;
+                
+                if (data.data.length === 0) {
+                    html += '<div class="empty-state"><h3>No results</h3><p>The query returned no rows</p></div>';
+                } else {
+                    // Build result table
+                    html += '<table class="data-table"><thead><tr>';
+                    data.columns.forEach(col => {
+                        html += `<th>${col}</th>`;
+                    });
+                    html += '</tr></thead><tbody>';
+                    
+                    data.data.forEach(row => {
+                        html += '<tr>';
+                        data.columns.forEach(col => {
+                            let value = row[col];
+                            if (value === null || value === undefined) {
+                                value = '<em style="color: #999;">NULL</em>';
+                            } else if (typeof value === 'string' && value.length > 200) {
+                                value = value.substring(0, 200) + '...';
+                            } else if (typeof value === 'object') {
+                                value = JSON.stringify(value);
+                            }
+                            html += `<td>${value}</td>`;
+                        });
+                        html += '</tr>';
+                    });
+                    
+                    html += '</tbody></table>';
+                }
+                
+                resultEl.innerHTML = html;
+            } catch (error) {
+                resultEl.innerHTML = `
+                    <div class="error">
+                        <strong>Error executing query:</strong><br>
+                        ${error.message}
+                    </div>
+                `;
+            } finally {
+                executeBtn.disabled = false;
+                executeBtn.textContent = '▶ Execute Query';
+            }
+        }
+
+        // Allow Ctrl+Enter to execute query
+        document.addEventListener('DOMContentLoaded', function() {
+            const queryEditor = document.getElementById('query-editor');
+            if (queryEditor) {
+                queryEditor.addEventListener('keydown', function(e) {
+                    if (e.ctrlKey && e.key === 'Enter') {
+                        executeQuery();
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
+
